@@ -1,17 +1,17 @@
 import type { ReactNode } from 'react';
 
-const KW = new Set('abstract as base break case catch class const continue default delegate do else enum event explicit false finally for foreach goto if implicit in interface internal is lock namespace new null out override params private protected public readonly record ref return sealed static struct switch this throw true try typeof using var virtual void when where while yield get set init'.split(' '));
-const TY = new Set('int string bool double float char long object decimal byte short uint Console List Dictionary Array String Math Exception Random Func Action Program'.split(' '));
+const KW = new Set('abstract as base break case catch class const continue default delegate do else enum event explicit false finally for foreach goto if implicit in interface internal is lock namespace new null out override params private protected public readonly record ref return sealed static struct switch this throw true try typeof using var virtual void when where while yield get set init int string bool double float char long object decimal byte short uint'.split(' '));
+const TY = new Set('Console List Dictionary Array String Math Exception Random Func Action Program'.split(' '));
 
 /** раскраска для кода, который нельзя править: вопросы, шпаргалка, решение */
-function paint(code: string): ReactNode[] {
+export function paint(code: string): ReactNode[] {
   const out: ReactNode[] = [];
   const re = /(\/\/.*|\/\*[\s\S]*?\*\/)|(\$?@?"(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?)|(\b\d+(?:\.\d+)?[mfdL]?\b)|([\p{L}_][\p{L}\p{N}_]*)|(\s+|.)/gu;
   let i = 0;
   for (const m of code.matchAll(re)) {
     const [t, com, str, n, id] = m;
     const cls = com ? 'c-com' : str ? 'c-str' : n ? 'c-num' : id && KW.has(id) ? 'c-key' : id && TY.has(id) ? 'c-type' : '';
-    out.push(cls ? <span key={i++} className={cls}>{t}</span> : t);
+    out.push(cls ? <span key={i++} className={cls} data-w={cls === 'c-key' || cls === 'c-type' ? t : undefined}>{t}</span> : t);
   }
   return out;
 }

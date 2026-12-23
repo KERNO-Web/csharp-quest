@@ -7,6 +7,7 @@ import { CodeView } from './CodeView';
 import { Editor } from './Editor';
 import { Rich } from './Rich';
 import { errorLines, Output, Problems, RunnerNote } from './run';
+import { Steps } from './Steps';
 
 type Props = {
   task: Task;
@@ -31,6 +32,7 @@ export function Bench({ task, initial, exam = false, title = true, onCode, onPas
   const [hint, setHint] = useState(false);
   const [sure, setSure] = useState(false);
   const [solution, setSolution] = useState(false);
+  const [steps, setSteps] = useState(false);
   const alive = useRef(true);
   const save = useRef(onCode);
   useEffect(() => { save.current = onCode; });
@@ -67,11 +69,12 @@ export function Bench({ task, initial, exam = false, title = true, onCode, onPas
     <div className="bench">
       <div className="ask">
         {title && <h2>{task.title}</h2>}
-        <Rich as="p" className="read" html={task.task} />
+        <Rich as="p" className="read" html={task.task} terms={!exam} />
         {task.stdin !== undefined && <p>На ввод придёт: <code>{task.stdin.split('\n').join(', ')}</code></p>}
       </div>
+      {steps ? <Steps code={code} extra={task.harness ? [task.harness] : undefined} stdin={task.stdin} onClose={() => setSteps(false)} /> : <>
       <div className="pair">
-        <Editor value={code} onChange={change} onRun={run} errorLines={errorLines(res)} tall label={'Код задачи ' + task.title} />
+        <Editor value={code} onChange={change} onRun={run} errorLines={errorLines(res)} tall plain={exam} extra={task.harness ? [task.harness] : undefined} label={'Код задачи ' + task.title} />
         <Brace kind={res && !passed && !exam && (res.stage !== 'run' || verdict) ? 'bad' : 'code'} />
         <div className="result" aria-live="polite">
           {busy ? <p className="dim">Запускаю</p> : !res ? <p className="dim">Запусти код, вывод появится здесь</p> : (
@@ -90,13 +93,15 @@ export function Bench({ task, initial, exam = false, title = true, onCode, onPas
       <div className="btns">
         {passed && next}
         <button className={'btn' + (passed ? ' alt' : '')} onClick={run} disabled={busy} title="Ctrl + Enter">Запустить</button>
+        {!exam && code.trim() && <button className="btn alt" onClick={() => setSteps(true)} disabled={busy}>По шагам</button>}
         {!exam && !hint && !passed && <button className="btn alt" onClick={() => setHint(true)}>Подсказка</button>}
         {!exam && !solution && !passed && <button className="btn quiet" onClick={show}>{sure ? 'Точно открыть решение' : 'Решение'}</button>}
         {tools}
         {code !== task.start && <button className="btn quiet" onClick={() => { change(task.start); setRes(null); setVerdict(null); }}>Начальный код</button>}
       </div>
+      </>}
       {sure && <p className="dim">{task.again ? 'Решённая с подглядыванием задача завтра вернётся в повторение' : 'Подсказка короче, можно сначала открыть её'}</p>}
-      {hint && !passed && <div className="help"><h3>Подсказка</h3><Rich as="p" className="read" html={task.hint} /></div>}
+      {hint && !passed && <div className="help"><h3>Подсказка</h3><Rich as="p" className="read" html={task.hint} terms /></div>}
       {solution && <div className="help"><h3>Решение</h3><CodeView code={task.solution} /></div>}
       {solution && !passed && leave && <div className="btns">{leave}</div>}
     </div>

@@ -9,7 +9,7 @@ import { Brace } from '../ui/Brace';
 import { Choice, Explain } from '../ui/cards';
 import { CodeView } from '../ui/CodeView';
 import { go, mins, nextLabel, Switch } from '../ui/nav';
-import { Rich } from '../ui/Rich';
+import { Rich, TopicNow } from '../ui/Rich';
 import { Output } from '../ui/run';
 import { Sample } from '../ui/Sample';
 import { plural, questions } from '../ui/text';
@@ -113,10 +113,10 @@ function StepView({ t, now }: { t: Topic; now: string }) {
   const tools = peek >= 0 && <button className="btn alt" aria-expanded={peeking} onClick={() => setPeeking(!peeking)}>{peeking ? 'Убрать пример' : 'Подсмотреть пример'}</button>;
 
   return (
-    <article className="step">
+    <TopicNow value={t.id}><article className="step">
       {back && <p className="back">Ты остановился здесь, осталось {steps(s.left)} из {s.steps.length}</p>}
       <h1>{title}</h1>
-      {step?.kind === 'core' && <Core c={t.core[step.i]} onTried={() => setReady(true)} />}
+      {step?.kind === 'core' && <Core c={t.core[step.i]} onTried={() => setReady(true)} open={ready || step.done} />}
       {step?.kind === 'recall' && <Explain r={t.recall[step.i]} tools={tools} onState={(open, ok) => setSaid(open ? ok : null)} />}
       {task && <Bench title={false} tools={tools} task={task} initial={p.codes[task.id] ?? task.start} onCode={c => saveCode(task.id, c)} onPass={honest => solve(task.id, honest)} />}
       {step?.kind === 'quiz' && <Quiz t={t} onDone={ok => setReady(ok)} />}
@@ -126,17 +126,21 @@ function StepView({ t, now }: { t: Topic; now: string }) {
         <button className={'btn' + (main ? '' : ' quiet')} onClick={forward}>{next.label}</button>
         {!(main && (task || said || step?.kind === 'quiz')) && <Switch now={href} />}
       </div>
-    </article>
+    </article></TopicNow>
   );
 }
 
 /** каждое определение отдельным абзацем, чтобы начало следующего было видно */
-const Paragraphs = ({ html }: { html: string }) => <>{html.split(/(?:<br\s*\/?>)+/).map((x, i) => <Rich key={i} as="p" className="read" html={x} />)}</>;
+const Paragraphs = ({ html }: { html: string }) => <>{html.split(/(?:<br\s*\/?>)+/).map((x, i) => <Rich key={i} as="p" className="read" html={x} terms />)}</>;
 
-function Core({ c, onTried }: { c: Section; onTried: () => void }) {
+/** то же самое языком учебника: этими словами отвечают на экзамене */
+const Say = ({ text }: { text?: string }) => (text ? <div className="say"><h3>На экзамене скажи так</h3><Rich as="p" className="read" html={text.replace(/^[а-яё]/, x => x.toUpperCase())} terms /></div> : null);
+
+function Core({ c, onTried, open }: { c: Section; onTried: () => void; open: boolean }) {
   return (<>
     <Paragraphs html={c.t} />
     {c.code && <Sample s={{ ...c, code: c.code }} onTried={onTried} />}
+    {(open || !c.code) && <Say text={c.say} />}
   </>);
 }
 
@@ -153,6 +157,7 @@ function Peek({ c }: { c: Section }) {
           <div className="result">{c.out !== undefined ? <Output text={c.out} /> : <p className="bad-title">{c.err ? `Не соберётся, ошибка ${c.err}` : `Упадёт: ${c.crash}`}</p>}</div>
         </div>
       ) : <CodeView code={c.code} />)}
+      <Say text={c.say} />
     </section>
   );
 }
@@ -181,7 +186,7 @@ function QuizRun({ t, onDone, again }: { t: Topic; onDone: (ok: boolean) => void
   </>);
   return (<>
     <h2 className={ok ? 'is-ok' : ''}>{percent}%, {ok ? 'проверка засчитана' : `для зачёта нужно ${PASS}%`}</h2>
-    {bad.length > 0 && <ul className="faults">{bad.map(x => <li key={x.id}><Rich as="p" className="read" html={x.q} /><Rich as="p" html={x.why} /></li>)}</ul>}
+    {bad.length > 0 && <ul className="faults">{bad.map(x => <li key={x.id}><Rich as="p" className="read" html={x.q} terms /><Rich as="p" html={x.why} terms /></li>)}</ul>}
     {reread.length > 0 && <div className="stack"><h3>Что перечитать</h3><div className="btns">{reread.map(i => <a key={i} className="btn alt" href={`#/t/${t.id}/${i + 1}`}>{t.core[i].h}</a>)}</div></div>}
     <div className="btns"><button className={'btn' + (ok ? ' alt' : '')} onClick={again}>Пройти ещё раз</button></div>
   </>);

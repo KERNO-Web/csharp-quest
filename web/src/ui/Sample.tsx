@@ -6,6 +6,7 @@ import { Brace } from './Brace';
 import { Editor } from './Editor';
 import { Live } from './Live';
 import { errorLines, Output, Problems, RunnerNote } from './run';
+import { Steps, Walk } from './Steps';
 
 type Fate = 'run' | 'compile' | 'runtime';
 const FATE: [Fate, string][] = [['run', 'Отработает'], ['compile', 'Не соберётся'], ['runtime', 'Упадёт в работе']];
@@ -23,6 +24,8 @@ export function Sample({ s, onTried }: { s: Section & { code: string }; onTried?
   const [stale, setStale] = useState(false);  // код поменяли после запуска
   const [busy, setBusy] = useState(false);
   const [live, setLive] = useState(0);
+  const [walking, setWalking] = useState(!!s.walk);  // сначала разбор по кусочкам
+  const [steps, setSteps] = useState(false);         // показ выполнения по шагам
   const alive = useRef(true);
   const field = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
@@ -53,8 +56,10 @@ export function Sample({ s, onTried }: { s: Section & { code: string }; onTried?
   const miss = said !== null && res && !right ? firstMiss(norm(said), norm(res.output)) : -1;
   const truth: Fate = s.err ? 'compile' : 'runtime';
   const askOut = first && !asks && !bad && s.out !== undefined;
-  const askFate = first && bad && !busy;
+  const askFate = first && bad && !busy && !s.walk; // после разбора ответ уже известен, остаётся увидеть ошибку своими глазами
 
+  if (walking && s.walk) return <Walk code={s.code} walk={s.walk} onDone={() => { setWalking(false); if (bad && first) void run(); }} done={!first ? 'Вернуться к коду' : asks ? 'Понятно, попробую' : bad ? 'Запустить и увидеть ошибку' : 'Понятно, угадаю вывод'} />;
+  if (steps) return <Steps code={code} onClose={() => setSteps(false)} />;
   return (<>
     <div className={'pair' + (wide ? ' pair-under' : '')}>
       <Editor value={code} onChange={change} onRun={askOut || askFate ? undefined : run} locked={askOut || askFate} errorLines={stale ? [] : errorLines(res)} label="Код примера" />
@@ -95,7 +100,9 @@ export function Sample({ s, onTried }: { s: Section & { code: string }; onTried?
         <button className="btn" onClick={send}>Запустить и сравнить</button>
         <button className="btn alt" onClick={() => compare(null)}>Запустить без ответа</button>
       </> : <button className={'btn' + (first && !bad ? '' : ' alt')} onClick={run} disabled={busy} title="Ctrl + Enter">{first ? 'Запустить' : 'Запустить снова'}</button>}
+      {!askOut && res?.stage !== 'compile' && (!first || asks) && <button className={'btn' + (right === false ? '' : ' alt')} onClick={() => setSteps(true)} disabled={busy}>Показать по шагам</button>}
       {code !== s.code && <button className="btn alt" onClick={back}>Вернуть код</button>}
+      {s.walk && !askOut && <button className="btn quiet" onClick={() => setWalking(true)}>Разбор ещё раз</button>}
     </div>}
   </>);
 }

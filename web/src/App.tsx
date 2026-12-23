@@ -11,6 +11,7 @@ import { Sheet } from './screens/Sheet';
 import { Today } from './screens/Today';
 import { TopicPage } from './screens/Topic';
 import { Topics } from './screens/Topics';
+import { Terms } from './ui/Terms';
 
 function useHash() {
   const [h, setH] = useState(() => location.hash);
@@ -68,6 +69,7 @@ export default function App() {
         </a>
       </header>
       <main>{screen}</main>
+      <Terms />
     </>
   );
 }

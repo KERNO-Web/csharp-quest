@@ -147,7 +147,7 @@ export function explain(d: Diag): string {
   const a = (d.args?.length ? d.args : quoted(d.msg)).map(x => x.replace(/\bSystem\.(?:Collections\.Generic\.)?(?=[A-Z])/g, ''));
   let t = C[d.id];
   if (!t) return '';
-  if (d.id === 'CS1003' && a[0] === ',') t = 'Скорее всего, в конце прошлой строки забыта точка с запятой <b>;</b>';
+  if (d.id === 'CS1003' && a[0] === ',') t = 'Скорее всего, в конце этой строки забыта точка с запятой <b>;</b>';
   if (d.id === 'CS0029' && a[1] === 'bool') t += '. Если это условие, сравнение пишется <b>==</b>';
   if (d.id === 'CS0200' && a[0]?.startsWith('string.this')) t = 'Символ внутри строки заменить нельзя, строки неизменяемы. Собери новую';
   return t.replace(/\{(\d)\}/g, (_, i) => esc(a[+i] ?? ''));

@@ -30,7 +30,7 @@ export function Choice({ q, onAnswer, onNext, last = false }: CardProps) {
   });
   return (
     <div className="card-q">
-      <Rich as="p" className="question" html={q.q} />
+      <Rich as="p" className="question" html={q.q} terms />
       {q.code && <CodeView code={q.code} />}
       <Options q={q} order={order} pick={pick} reveal={pick !== null} onPick={choose} />
       {pick !== null && <Why ok={pick === q.a} why={q.why} />}
@@ -58,7 +58,7 @@ export function Options({ q, order, pick, reveal, onPick }: { q: Question; order
 const Why = ({ ok, why }: { ok: boolean; why: string }) => (
   <div aria-live="polite">
     <p className={ok ? 'good-title' : 'bad-title'}>{ok ? 'Верно' : 'Неверно'}</p>
-    <Rich as="p" className="read" html={why} />
+    <Rich as="p" className="read" html={why} terms />
   </div>
 );
 
@@ -110,7 +110,7 @@ export function Explain({ r, onDone, onState, tools }: ExplainProps) {
   const need = r.points.length >= 4 ? r.points.length - 1 : r.points.length;
   return (
     <div className="card-q">
-      <Rich as="p" className="question" html={r.q} />
+      <Rich as="p" className="question" html={r.q} terms />
       {r.code && <CodeView code={r.code} />}
       {!open ? (<>
         <label className="stack">

@@ -1,8 +1,8 @@
 import type { Question, Recall, Stage, Task, Topic } from './types';
+import { ORDER } from './order';
 
 // Порядок в массиве = порядок изучения (номер темы в программе вуза может отличаться).
 const mods = import.meta.glob<Record<string, unknown>>('./t[0-9][0-9].ts', { eager: true });
-const ORDER = ['t01', 't02', 't06', 't07', 't08', 't04', 't05', 't03', 't09', 't10', 't11', 't12', 't13', 't14', 't15', 't16', 't17', 't18', 't19', 't20', 't21'];
 export const TOPICS: Topic[] = ORDER.flatMap(id => { const m = mods[`./${id}.ts`]; return m ? [m[id] as Topic] : []; });
 export const topicById = (id: string) => TOPICS.find(t => t.id === id);
 

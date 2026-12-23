@@ -56,7 +56,7 @@ const body = async (shard, N, only) => {
   if (shard === 0) { // текст и порядок шагов
     const plain = s => s.replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '');
     const text = (id, s) => {
-      const p = plain(s).replace(/л\.с\./g, 'лс').replace(/! не(?= |$)|, ! не|! — не/g, 'не');
+      const p = plain(s).replace(/л\.с\./g, 'лс').replace(/! не(?= |$)|, ! не|! — «?не/g, 'не');
       if (/[^.]\.(\s*$|\s*\n)/.test(p.trimEnd() + '\n')) bad.push(`${id} точка в конце: …${p.trim().slice(-40)}`);
       if (/·|[\u{1F300}-\u{1FAFF}]|!(?![=(a-z])(\s|$)/u.test(p)) bad.push(`${id} знак: ${p.slice(0, 60)}`);
       const tags = [...s.matchAll(/<(\/?)([a-z]+)[^>]*>/g)].filter(m => m[2] !== 'br'); const st = [];

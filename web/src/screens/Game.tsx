@@ -8,6 +8,7 @@ import { getProgress, leaveMark, saveCode, solve, useProgress } from '../state/p
 import { Brace } from '../ui/Brace';
 import { CodeView } from '../ui/CodeView';
 import { Editor } from '../ui/Editor';
+import { Steps } from '../ui/Steps';
 import { Live } from '../ui/Live';
 import { nextStep, topicState } from '../state/plan';
 import { nextLabel, Switch } from '../ui/nav';
@@ -53,6 +54,7 @@ function StageBench({ s }: { s: Stage }) {
   const [sure, setSure] = useState(false);
   const [solution, setSolution] = useState(false);
   const alive = useRef(true);
+  const [steps, setSteps] = useState(false);
   const dirty = useRef<string | null>(null);
   useEffect(() => { leaveMark('#/game/' + s.id, 'Игра: ' + s.title); }, [s.id, s.title]);
   useEffect(() => { alive.current = true; return () => { alive.current = false; if (dirty.current !== null) saveCode(s.id, dirty.current); dirty.current = null; }; }, [s.id]);
@@ -82,6 +84,7 @@ function StageBench({ s }: { s: Stage }) {
         <ol className="todo">{s.todo.map((x, i) => <Rich key={i} html={x} />).map((x, i) => <li key={i}>{x}</li>)}</ol>
         {need && !topicState(p, need).done && <p className="dim">Понадобится тема «{need.title}»</p>}
       </div>
+      {steps ? <Steps code={code} onClose={() => setSteps(false)} /> : <>
       <div className="pair pair-game">
         <Editor value={code} onChange={change} onRun={() => setPlay(n => n + 1)} errorLines={marks} tall label="Код игры" />
         <Brace />
@@ -91,10 +94,12 @@ function StageBench({ s }: { s: Stage }) {
         {report?.pass && <a className="btn" href={next?.href ?? '#/today'}>{next ? nextLabel(next) : 'К делам на сегодня'}</a>}
         <button className={'btn' + (report?.pass ? ' alt' : '')} onClick={() => setPlay(n => n + 1)} title="Ctrl + Enter">{play ? 'Играть заново' : 'Запустить игру'}</button>
         <button className="btn alt" onClick={check} disabled={busy}>{busy ? 'Проверяю' : 'Проверить этап'}</button>
+        {code.trim() && <button className="btn alt" onClick={() => setSteps(true)} disabled={busy}>По шагам</button>}
         {!hint && <button className="btn alt" onClick={() => setHint(true)}>Подсказка</button>}
         {!solution && <button className="btn quiet" onClick={show}>{sure ? 'Точно открыть решение' : 'Решение'}</button>}
       </div>
       <RunnerNote on={busy} />
+      </>}
       {report && (
         <div className="help" aria-live="polite">
           <h3 className={report.pass ? 'is-ok' : 'is-bad'}>{report.pass ? 'Этап собран' : 'Пока не всё'}</h3>

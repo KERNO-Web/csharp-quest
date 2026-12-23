@@ -160,11 +160,11 @@ function Result({ d, again }: { d: Done; again: () => void }) {
           <div className="faults">
             {wrong.map(({ id, pick }) => { const q = byId(id); return (
               <article key={id}>
-                <Rich as="p" className="read" html={q.q} />
+                <Rich as="p" className="read" html={q.q} terms />
                 {q.code && <CodeView code={q.code} />}
                 <p className="is-bad">{pick === undefined ? 'Без ответа' : <>Твой ответ: <Rich html={q.options[pick]} /></>}</p>
                 <p className="is-ok">Верно: <Rich html={q.options[q.a]} /></p>
-                <Rich as="p" html={q.why} />
+                <Rich as="p" html={q.why} terms />
               </article>
             ); })}
             {failed.map(id => { const x = taskOf(id); return <article key={id}><p className="read">Задача «{x.title}»</p><CodeView code={x.solution} /><div className="btns"><a className="btn alt" href={`#/t/${x.topic.id}/${id.slice(x.topic.id.length + 1)}`}>Решить заново</a></div></article>; })}

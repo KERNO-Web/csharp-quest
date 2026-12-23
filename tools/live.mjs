@@ -17,7 +17,12 @@ const body = async shard => {
   const bad = [], t = [];
   for (const [n, c, i, ok] of C) { const t0 = Date.now(), r = await runLive(c, i); t.push(n + ' ' + (Date.now() - t0) + ' мс'); if (!ok(r)) bad.push(n + ' -> ' + JSON.stringify({ ...r, diags: r.diags.slice(0, 2) })); }
   const a = await runLive(rnd, []), b = await runLive(rnd, ['x']); if (a.output.split('\n')[0] !== b.output.split('\n')[0]) bad.push('случайное число сменилось посреди игры');
-  return JSON.stringify({ n: C.length + 1, total: C.length + 1, bad, info: t });
+  // то, что раннер сам остановить не может: свойство читает само себя; после такого сбоя компилятор обязан ожить
+  const { runCSharp } = await import('/src/runner/runner.ts');
+  const t1 = Date.now(), loop = await runCSharp(['Console.WriteLine(new A().Hp);\nclass A { public int Hp => Hp; }']), after = await runCSharp(['Console.WriteLine(5);']);
+  t.push('рекурсия в свойстве ' + loop.stage + ' ' + (loop.error?.type ?? '') + ' ' + (Date.now() - t1) + ' мс');
+  if (loop.stage !== 'timeout' || after.output !== '5\n') bad.push('после рекурсии в свойстве ' + JSON.stringify([loop, after]));
+  return JSON.stringify({ n: C.length + 2, total: C.length + 2, bad, info: t });
 };
 s = s.slice(0, s.indexOf('const body = async')) + `const body = ${body};\n` + s.slice(s.indexOf('async function win'));
 const gen = new URL('./live.gen.mjs', import.meta.url); writeFileSync(gen, s.replace('9500 + k * 7', '9950 + k * 7'));

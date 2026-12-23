@@ -21,7 +21,7 @@ const said = new Set();
 const use = (id, c) => { for (const k of toks(c)) if (!known.has(k) && !said.has(k + id)) { said.add(k + id); console.log(id.padEnd(9), k); known.add(k); } };
 for (const id of ORDER) { const t = T[id];
   for (const k of t.flow.split(' ')) {
-    if (/^\d/.test(k)) { const s = t.core[k - 1]; learn(s.h + ' ' + s.t); s.code && use(`${id} ${k}`, s.code); }
+    if (/^\d/.test(k)) { const s = t.core[k - 1]; learn(s.h + ' ' + s.t + ' ' + (s.walk ?? []).map(w => w.join(' ')).join(' ')); for (const [w] of s.walk ?? []) if (!s.code.includes(w)) console.log(`${id} ${k}  в коде нет куска для разбора: ${w}`); s.code && use(`${id} ${k}`, s.code); }
     else if (k[0] === 'r' && k.length > 1) { const r = t.recall[k.slice(1) - 1]; r.code && use(`${id} ${k}`, r.code); }
     else { const x = t.tasks.find(x => x.id === `${id}-${k}`); learn(x.task + ' ' + x.hint); use(`${id} ${k}`, x.start + '\n' + (x.harness ?? '')); use(`${id} ${k} реш`, x.solution); } }
   for (const m of t.minor) learn(m.h + ' ' + m.t);
