@@ -56,3 +56,19 @@ export async function runCSharp(sources: string[], stdin = ''): Promise<RunResul
     return { ok: false, stage: 'fatal', output: '', diags: [], error: { type: 'Runner', message: String(e?.message ?? e), line: 0 } };
   }
 }
+
+// Живая консоль: программа выполняется с начала на уже введённых строках; дошла до ReadLine без ввода — ждём игрока.
+// Введённое игроком помечено в выводе символами \u0001…\u0002, место ожидания — \u0003. После него вывод глушится,
+// а счётчик защиты от зависаний выкручивается до упора: иначе catch и finally в коде ученика продолжили бы работу без ввода.
+export type LiveResult = RunResult & { waiting: boolean };
+let seed = 1;
+export async function runLive(code: string, inputs: string[]): Promise<LiveResult> {
+  if (!inputs.length) seed = 1 + Math.floor(Math.random() * 1e6); // в пределах одной игры случайные числа не меняются
+  const lit = (s: string) => '"' + [...s].map(c => /[\p{L}\p{N} ]/u.test(c) ? c : [...Array(c.length)].map((_, i) => '\\u' + c.charCodeAt(i).toString(16).padStart(4, '0')).join('')).join('') + '"';
+  const io = `sealed class __NeedInput : System.Exception { } static class __In { public static System.Random Rnd = new System.Random(${seed}); static string[] L = new string[] { ${inputs.map(lit).join(', ')} }; static int i; public static string ReadLine() { if (i >= L.Length) { System.Console.Write("\\u0003"); System.Console.SetOut(System.IO.TextWriter.Null); typeof(__Guard).GetField("n", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).SetValue(null, 30000001L); throw new __NeedInput(); } System.Console.WriteLine("\\u0001" + L[i] + "\\u0002"); return L[i++]; } }`;
+  const src = code.replaceAll('Console.ReadLine(', '__In.ReadLine(').replace(/\bnew Random\(\s*\)/g, `new Random(${seed})`).replace(/\bRandom\.Shared\b/g, '__In.Rnd');
+  const r = await runCSharp([src, io]);
+  const at = r.output.indexOf('\u0003');
+  if (at < 0) return { ...r, waiting: false };
+  return { ...r, ok: false, stage: 'runtime', output: r.output.slice(0, at), error: { type: '__NeedInput', message: '', line: 0 }, waiting: true };
+}

@@ -1,0 +1,107 @@
+import { COMPILE_ERR as COMPILE, type Topic } from './types';
+
+export const t19: Topic = {
+  id: 't19', n: 19, tier: 1,
+  title: 'Интерфейсы',
+  sub: 'Абстрактный тип данных, реализация, стандартные интерфейсы .NET',
+  core: [
+    {
+      h: 'Интерфейс говорит, что умеет объект',
+      t: 'Интерфейс, слово <code>interface</code>, — список методов и свойств без реализации. Класс, который его указал, обязан реализовать всё. Имя по традиции начинается с <code>I</code>. Члены интерфейса публичные, слово <code>override</code> при реализации не пишут<br><br>В методичках его называют абстрактным типом данных: известно, что можно делать, но не как это устроено',
+      code: 'IDamageable d = new Barrel();\nd.TakeDamage(5);\n\ninterface IDamageable\n{\n    void TakeDamage(int amount);\n}\n\nclass Barrel : IDamageable\n{\n    public void TakeDamage(int amount) { Console.WriteLine("Бочка разбита"); }\n}',
+      out: 'Бочка разбита',
+    },
+    {
+      h: 'Зачем: объединить непохожее',
+      t: 'Орк и бочка не родственники, общий базовый класс для них был бы натянутым. Но урон получают оба. Метод ниже принимает кого угодно, лишь бы он умел <code>TakeDamage</code>',
+      code: 'Explode(new IDamageable[] { new Orc(), new Barrel() });\n\nstatic void Explode(IDamageable[] targets)\n{\n    foreach (IDamageable t in targets) t.TakeDamage(50);\n}\n\ninterface IDamageable { void TakeDamage(int amount); }\nclass Orc : IDamageable\n{\n    int hp = 80;\n    public void TakeDamage(int amount) { hp -= amount; Console.WriteLine($"Орк {hp}"); }\n}\nclass Barrel : IDamageable\n{\n    public void TakeDamage(int amount) { Console.WriteLine("Бочка разбита"); }\n}',
+      out: 'Орк 30\nБочка разбита',
+    },
+    {
+      h: 'Забыл реализовать — не соберётся',
+      t: 'Компилятор проверяет, что в классе есть все члены интерфейса и они публичные',
+      code: 'interface ISavable { string Save(); }\nclass Hero : ISavable { }\n\nclass Program { static void Main() { } }',
+      err: 'CS0535',
+    },
+    {
+      h: 'Интерфейс или абстрактный класс',
+      t: 'Один из главных вопросов экзамена<br><b>Абстрактный класс</b>: «является». Может хранить поля и общий код. Родитель только один<br><b>Интерфейс</b>: «умеет». Полей нет, только список возможностей. Интерфейсов сколько угодно<br><br>Гоблин и орк — враги с общим здоровьем: абстрактный класс. Орк, бочка и дверь ломаются: интерфейс. Вместе тоже можно, сначала класс, потом интерфейсы: <code>class Orc : Enemy, IDamageable</code>',
+    },
+    {
+      h: 'IComparable: чтобы работал Sort',
+      t: 'Стандартные интерфейсы .NET подключают твой класс к готовым возможностям. <code>IComparable&lt;T&gt;</code> учит сравнивать объекты. <code>CompareTo</code> возвращает отрицательное число, если текущий меньше, ноль — если равны, положительное — если больше',
+      code: 'var list = new List<Hero> { new Hero { Hp = 50 }, new Hero { Hp = 10 }, new Hero { Hp = 30 } };\nlist.Sort();\nforeach (var h in list) Console.Write(h.Hp + " ");\n\nclass Hero : IComparable<Hero>\n{\n    public int Hp;\n    public int CompareTo(Hero other) { return Hp.CompareTo(other.Hp); }\n}',
+      out: '10 30 50',
+    },
+    {
+      h: 'Ещё три стандартных',
+      t: '<b>IEnumerable&lt;T&gt;</b>: по объекту можно пройти через <code>foreach</code>. Его реализуют массив, List, Dictionary, string<br><b>IDisposable</b>: объект держит ресурс (файл, сеть), метод <code>Dispose()</code> его освобождает. Блок <code>using</code> вызывает <code>Dispose</code> сам, даже при ошибке<br><b>IEquatable&lt;T&gt;</b>: сравнение на равенство',
+      code: 'using (var f = new Log())\n{\n    Console.WriteLine("Пишу");\n}\nConsole.WriteLine("Дальше");\n\nclass Log : IDisposable\n{\n    public void Dispose() { Console.WriteLine("Закрыт"); }\n}',
+      out: 'Пишу\nЗакрыт\nДальше',
+    },
+  ],
+  tasks: [
+    {
+      id: 't19-a', title: 'Дверь тоже ломается',
+      task: 'Добавь класс <code>Door</code>, который реализует <code>IDamageable</code> и печатает <code>Дверь скрипит</code>, и поставь дверь третьей в массив',
+      start: 'IDamageable[] all = { new Orc(), new Barrel() };\nforeach (var t in all) t.TakeDamage(10);\n\ninterface IDamageable { void TakeDamage(int amount); }\nclass Orc : IDamageable { public void TakeDamage(int amount) { Console.WriteLine($"Орк теряет {amount}"); } }\nclass Barrel : IDamageable { public void TakeDamage(int amount) { Console.WriteLine("Бочка разбита"); } }\n',
+      check: { output: 'Орк теряет 10\nБочка разбита\nДверь скрипит', contains: ['class Door : IDamageable'] },
+      hint: 'Метод обязан быть public, иначе не засчитается',
+      solution: 'IDamageable[] all = { new Orc(), new Barrel(), new Door() };\nforeach (var t in all) t.TakeDamage(10);\n\ninterface IDamageable { void TakeDamage(int amount); }\nclass Orc : IDamageable { public void TakeDamage(int amount) { Console.WriteLine($"Орк теряет {amount}"); } }\nclass Barrel : IDamageable { public void TakeDamage(int amount) { Console.WriteLine("Бочка разбита"); } }\nclass Door : IDamageable { public void TakeDamage(int amount) { Console.WriteLine("Дверь скрипит"); } }\n',
+    },
+    {
+      id: 't19-b', title: 'Свой интерфейс с нуля', again: true,
+      task: 'Напиши интерфейс <code>IUsable</code> со свойством <code>string Name</code> (только чтение) и методом <code>int Use(int hp)</code>, который возвращает новое здоровье. <code>Potion</code> («Зелье») прибавляет 30, <code>Poison</code> («Яд») отнимает 20',
+      start: '',
+      harness: 'int hp = 50;\nforeach (IUsable u in new IUsable[] { new Potion(), new Poison(), new Potion() })\n{\n    hp = u.Use(hp);\n    Console.WriteLine($"{u.Name}: {hp}");\n}',
+      check: { output: 'Зелье: 80\nЯд: 60\nЗелье: 90', contains: ['interface IUsable', ': IUsable'] },
+      hint: 'В интерфейсе: string Name { get; } и int Use(int hp); В классе: public string Name => "Зелье";',
+      solution: 'interface IUsable\n{\n    string Name { get; }\n    int Use(int hp);\n}\n\nclass Potion : IUsable\n{\n    public string Name => "Зелье";\n    public int Use(int hp) { return hp + 30; }\n}\n\nclass Poison : IUsable\n{\n    public string Name => "Яд";\n    public int Use(int hp) { return hp - 20; }\n}',
+    },
+    {
+      id: 't19-c', title: 'Таблица рекордов', again: true,
+      task: 'Напиши класс <code>Record</code> с полями <code>Name</code> и <code>Score</code>, который сортируется через <code>list.Sort()</code> по очкам <b>от большего к меньшему</b>',
+      start: '',
+      harness: 'var list = new List<Record> { new Record { Name = "Аня", Score = 50 }, new Record { Name = "Боб", Score = 90 }, new Record { Name = "Вера", Score = 70 } };\nlist.Sort();\nforeach (var r in list) Console.WriteLine($"{r.Name} {r.Score}");',
+      check: { output: 'Боб 90\nВера 70\nАня 50', contains: ['IComparable<Record>', 'CompareTo('] },
+      hint: 'По убыванию — поменяй местами: other.Score.CompareTo(Score)',
+      solution: 'class Record : IComparable<Record>\n{\n    public string Name;\n    public int Score;\n\n    public int CompareTo(Record other)\n    {\n        return other.Score.CompareTo(Score);\n    }\n}',
+    },
+    {
+      id: 't19-d', title: 'Класс вместе с интерфейсом', hard: true,
+      task: 'Абстрактный <code>Enemy</code> с полем <code>Hp</code> (через конструктор) и абстрактным <code>Attack()</code>, возвращающим <code>int</code>. Интерфейс <code>IHealer</code> с методом <code>void Heal(Enemy target)</code>. <code>Orc</code>: 80 HP, атака 15. <code>Shaman</code>: 40 HP, атака 5, лечит цель на 20',
+      start: '',
+      harness: 'Enemy[] team = { new Orc(), new Shaman() };\nint dmg = 0;\nforeach (Enemy e in team)\n{\n    dmg += e.Attack();\n    if (e is IHealer h) h.Heal(team[0]);\n}\nConsole.WriteLine($"{dmg} {team[0].Hp} {team[1].Hp}");',
+      check: { output: '20 100 40', contains: ['abstract class Enemy', 'interface IHealer', ': Enemy, IHealer'] },
+      hint: 'class Shaman : Enemy, IHealer — сначала класс, потом интерфейс. Attack с override, Heal без',
+      solution: 'abstract class Enemy\n{\n    public int Hp;\n    public Enemy(int hp) { Hp = hp; }\n    public abstract int Attack();\n}\n\ninterface IHealer { void Heal(Enemy target); }\n\nclass Orc : Enemy\n{\n    public Orc() : base(80) { }\n    public override int Attack() { return 15; }\n}\n\nclass Shaman : Enemy, IHealer\n{\n    public Shaman() : base(40) { }\n    public override int Attack() { return 5; }\n    public void Heal(Enemy target) { target.Hp += 20; }\n}',
+    },
+  ],
+  minor: [
+    { h: 'Реализация по умолчанию', t: 'С C# 8 метод в интерфейсе может иметь тело. Полей объекта в интерфейсе всё равно нет' },
+    { h: 'Интерфейс от интерфейса', t: '<code>interface IBoss : IDamageable, IHealer { }</code>. Класс должен реализовать всё сразу' },
+    { h: 'ICloneable и IEnumerator', t: 'Первый даёт метод <code>Clone()</code>, как у массива. Второй — «указатель», которым <code>foreach</code> идёт по набору' },
+  ],
+  recall: [
+    { id: 't19-r1', name: 'Класс или интерфейс', q: 'Нужны: орк и гоблин с общим здоровьем, а ещё взрыв, который ломает орков, бочки и двери. Где абстрактный класс, где интерфейс и почему?', points: ['орк и гоблин — абстрактный класс Enemy, у них общее поле и код', 'взрыв — интерфейс IDamageable, объекты не родственники', 'родитель может быть один, интерфейсов много', 'в интерфейсе нет полей'] },
+    { id: 't19-r2', name: 'Сортировка героев', q: 'Почему list.Sort() упадёт на списке твоих героев и как это починить?', points: ['программа не знает, как сравнивать героев', 'реализовать IComparable<Hero>', 'CompareTo возвращает отрицательное, ноль или положительное'] },
+    { id: 't19-r3', name: 'using', q: 'Что гарантирует using и какой интерфейс для этого нужен?', code: 'using (var file = OpenLog())\n{\n    file.Write("старт");\n}', points: ['класс должен реализовать IDisposable', 'в конце блока сам вызовется Dispose', 'это произойдёт даже при ошибке внутри'] },
+  ],
+  quiz: [
+    { id: 't19-q1', q: 'Чего не может быть в интерфейсе?', options: ['Метода', 'Свойства', 'Обычного поля объекта', 'Другого интерфейса как родителя'], a: 2, why: 'Интерфейс не хранит данные объекта' },
+    { id: 't19-q2', q: 'Сколько интерфейсов может реализовать класс?', options: ['Один', 'Два', 'Сколько угодно', 'Ни одного, если есть родитель'], a: 2, why: 'Ограничение в одну штуку касается базового класса' },
+    { id: 't19-q3', q: 'Что будет?', code: 'IRun r = new Dog();\nr.Run();\ninterface IRun { void Run(); }\nclass Dog : IRun { void Run() { Console.WriteLine("бежит"); } }', options: ['бежит', COMPILE, 'Пустая строка', 'NullReferenceException'], a: 1, why: 'Метод стал private. Реализация члена интерфейса должна быть public', run: true },
+    { id: 't19-q4', q: 'Какой интерфейс нужен, чтобы работал foreach?', options: ['IComparable', 'IDisposable', 'IEnumerable', 'IEquatable'], a: 2, why: 'IEnumerable отдаёт элементы по одному' },
+    { id: 't19-q5', q: 'CompareTo вернул −1. Что это значит?', options: ['Ошибка', 'Текущий объект идёт раньше другого', 'Объекты равны', 'Другой объект null'], a: 1, why: 'Отрицательное — меньше, ноль — равны, положительное — больше' },
+    { id: 't19-q6', q: 'Общий код для всех врагов удобнее положить в', options: ['Интерфейс', 'Абстрактный класс', 'enum', 'struct'], a: 1, why: 'Он хранит поля и готовые методы' },
+    { id: 't19-q7', q: 'Что напечатает программа?', code: 'IShape s = new Sq();\nConsole.WriteLine(s is Sq);\ninterface IShape { }\nclass Sq : IShape { }', options: ['True', 'False', COMPILE, 'Sq'], a: 0, why: 'is смотрит на настоящий тип объекта', run: true },
+  ],
+  flow: '1 2 a 3 4 r1 b 5 r2 c 6 r3',
+  sheet: [
+    { t: '<b>Интерфейс</b>: список возможностей без реализации, класс обязан реализовать всё и public', code: 'interface IDamageable { void TakeDamage(int d); }\nclass Orc : IDamageable { public void TakeDamage(int d) { } }' },
+    { t: '<b>Абстрактный класс</b>: «является», есть поля и код, родитель один. <b>Интерфейс</b>: «умеет», полей нет, их может быть много' },
+    { t: 'Сортировка своих объектов', code: 'class Hero : IComparable<Hero>\n{\n    public int CompareTo(Hero o) { return Hp.CompareTo(o.Hp); }\n}' },
+    { t: 'IEnumerable — foreach, IDisposable — using и Dispose, IComparable — Sort' },
+    { t: 'Сначала класс, потом интерфейсы', code: 'class Shaman : Enemy, IHealer { }' },
+  ],
+};

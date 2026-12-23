@@ -1,24 +1,45 @@
-export type Term = { k: 'term'; id: string; word: string; en?: string; def: string; like?: string; icon?: string };
-export type Say = { k: 'say'; text: string; code?: string; hl?: number[]; viz?: string; vizProps?: Record<string, unknown> };
-export type Quiz = { k: 'quiz'; q: string; options: string[]; answer: number; why: string; code?: string; mono?: boolean };
-export type Predict = { k: 'predict'; q?: string; code: string; options: string[]; answer: number; why: string };
-export type Blocks = { k: 'blocks'; q: string; lines: string[]; extra?: string[]; why: string };
-export type Fill = { k: 'fill'; q: string; code: string; options: string[]; answer: number; why: string };
-export type Bug = { k: 'bug'; q: string; code: string; line: number; why: string };
+// Содержание курса. Тема = одна страница: главное (core) → задачи (tasks) → проверка (quiz), второстепенное (minor) свёрнуто.
+// Правила текста: на «ты», факты без метафор, без точки в конце фразы, без знака «·».
+export type Sample = {
+  code: string;
+  out?: string;     // что напечатает (сверяется настоящим компилятором)
+  err?: string;     // пример специально не компилируется: код ошибки, например CS0029
+  crash?: string;   // пример специально падает: имя исключения
+};
+export type Section = Partial<Sample> & { h: string; t: string };
+export type Question = {
+  id: string; q: string; code?: string; options: string[]; a: number; why: string;
+  run?: boolean;    // options[a] — точный вывод code; если это COMPILE_ERR, код обязан не собраться
+};
+// «Объясни сам»: ответ по памяти, потом сверка по пунктам. points — что обязательно должно прозвучать.
+export type Recall = { id: string; name: string; q: string; code?: string; points: string[] };
+export const COMPILE_ERR = 'Ошибка компиляции';
 export type Check = {
-  output?: string;          // exact output (trimmed, line endings normalized)
-  match?: string;           // regex source the whole output must match
-  contains?: string[];      // code must contain these
-  notContains?: string[];   // code must not contain these
-  lines?: number;           // minimum lines of output
+  output?: string;          // точный вывод
+  match?: string;           // регулярка на весь вывод
+  contains?: string[];      // в коде должно быть
+  notContains?: string[];   // в коде не должно быть
 };
-export type CodeStep = {
-  k: 'code'; id: string; task: string; start: string; check: Check;
-  hint: string; solution: string; stdin?: string; harness?: string;
-  game?: 'heroName' | 'heroStats';
+export type Task = {
+  id: string; title: string; task: string; start: string; check: Check;
+  hint: string; solution: string; stdin?: string;
+  harness?: string;         // второй файл с кодом проверки (ученик пишет только классы)
+  hard?: boolean;           // дополнительная, для зачёта темы не нужна
+  again?: boolean;          // ключевой шаблон: вернётся в повторении, решать заново с чистого листа
 };
-export type Step = Term | Say | Quiz | Predict | Blocks | Fill | Bug | CodeStep;
-
-export type Level = { id: string; title: string; boss?: boolean; steps: Step[]; unlocks?: string };
-export type Topic = { id: string; n: number; title: string; sub: string; levels: Level[] };
-export type World = { id: string; n: number; title: string; sub: string; color: string; topics: Topic[] };
+export type Tier = 1 | 2 | 3; // 1 главное, 2 среднее, 3 быстро
+export type Topic = {
+  id: string; n: number; tier: Tier; title: string; sub: string;
+  core: Section[]; tasks: Task[]; minor: Section[]; recall: Recall[]; quiz: Question[];
+  // Порядок шагов темы, чтобы чтение чередовалось с делом: число — кусок «Главного» (с 1), буква — задача, r1 — «объясни сам»
+  flow: string;
+  sheet: { t: string; code?: string }[]; // строки шпаргалки
+};
+// Этап игры: одна программа, которая растёт. Код прошлого этапа переезжает в следующий.
+export type Stage = {
+  id: string; n: number; after: string; hours: number; title: string; goal: string; todo: string[];
+  start?: string;           // только у первого этапа
+  runs: { stdin: string[]; expect: string[]; name: string }[]; // expect: регулярки, которые должны найтись в выводе
+  contains?: string[];
+  hint: string; solution: string;
+};

@@ -1,0 +1,106 @@
+import { COMPILE_ERR as COMPILE, type Topic } from './types';
+
+export const t04: Topic = {
+  id: 't04', n: 4, tier: 2,
+  title: 'Символы и строки',
+  sub: 'char, string, форматирование, методы String',
+  core: [
+    {
+      h: 'Строка состоит из символов',
+      t: '<code>s.Length</code>: длина. <code>s[0]</code> — первый символ, нумерация с нуля, последний — <code>s[s.Length - 1]</code>. Один символ имеет тип <code>char</code>',
+      code: 'string s = "Дракон";\nConsole.WriteLine(s.Length);\nConsole.WriteLine(s[0]);\nConsole.WriteLine(s[s.Length - 1]);',
+      out: '6\nД\nн',
+    },
+    {
+      h: 'Строки неизменяемы',
+      t: 'Это главное про <code>string</code>. Методы не меняют строку, а возвращают новую. Забыл сохранить результат — ничего не произошло. Изменить символ на месте тоже нельзя: <code>s[0] = \'X\'</code> не соберётся<br><br>В примере <code>ToUpper()</code> делает буквы большими',
+      code: 'string s = "меч";\ns.ToUpper();\nConsole.WriteLine(s);\ns = s.ToUpper();\nConsole.WriteLine(s);',
+      out: 'меч\nМЕЧ',
+    },
+    {
+      h: 'Методы, которые нужны постоянно',
+      t: '<code>Contains</code> есть ли внутри, <code>IndexOf</code> номер первого вхождения или −1, <code>Replace</code> замена, <code>Substring(с, сколько)</code> кусок, <code>Trim</code> убирает пробелы по краям, <code>Split</code> режет на массив, <code>string.Join</code> склеивает обратно',
+      code: 'string s = "  огненный меч  ".Trim();\nConsole.WriteLine(s.Contains("меч"));\nConsole.WriteLine(s.IndexOf("меч"));\nConsole.WriteLine(s.Replace("огненный", "ледяной"));\nConsole.WriteLine(s.Substring(0, 4));\nstring[] parts = s.Split(\' \');\nConsole.WriteLine(parts.Length);\nConsole.WriteLine(string.Join("+", parts));',
+      out: 'True\n9\nледяной меч\nогне\n2\nогненный+меч',
+    },
+    {
+      h: 'Форматирование',
+      t: 'Внутри <code>$"{ }"</code> после двоеточия пишется формат: <code>F2</code> два знака после точки, <code>D3</code> дополнить нулями до трёх цифр. После запятой — ширина: <code>{name,8}</code> прижать вправо, <code>{name,-8}</code> влево. Так делают ровные таблицы',
+      code: 'double price = 3.14159;\nint n = 7;\nConsole.WriteLine($"{price:F2}");\nConsole.WriteLine($"{n:D3}");\nConsole.WriteLine($"[{"меч",-6}|{25,4}]");',
+      out: '3.14\n007\n[меч   |  25]',
+    },
+    {
+      h: 'Сравнение строк',
+      t: '<code>==</code> сравнивает текст, а не адреса, хотя <code>string</code> — ссылочный тип. Регистр важен. Без учёта регистра: привести обе к <code>ToLower()</code>. Пустую строку проверяют через <code>string.IsNullOrEmpty(s)</code>',
+      code: 'string a = "Да";\nConsole.WriteLine(a == "да");\nConsole.WriteLine(a.ToLower() == "да");\nConsole.WriteLine(string.IsNullOrEmpty(""));',
+      out: 'False\nTrue\nTrue',
+    },
+    {
+      h: 'StringBuilder',
+      t: 'Каждое <code>s += "x"</code> создаёт новую строку. В большом цикле это медленно. <code>StringBuilder</code> из <code>System.Text</code> меняет текст на месте: <code>new StringBuilder()</code> создаёт его, <code>Append</code> дописывает в конец. Когда всё готово, из него берут строку через <code>ToString()</code>',
+      code: 'using System.Text;\n\nvar sb = new StringBuilder();\nfor (int i = 1; i <= 5; i++) sb.Append(i).Append(\' \');\nConsole.WriteLine(sb.ToString());',
+      out: '1 2 3 4 5',
+    },
+  ],
+  tasks: [
+    {
+      id: 't04-a', title: 'Почини вежливость',
+      task: 'Игрок ввёл <code>  ДА </code> с пробелами и капсом, а программа отвечает «Не понял». Исправь одну строку, чтобы печаталось <code>Поехали</code>',
+      start: 'string input = Console.ReadLine();\nstring cmd = input;\nif (cmd == "да") Console.WriteLine("Поехали");\nelse Console.WriteLine("Не понял");', stdin: '  ДА ',
+      check: { output: 'Поехали', contains: ['if (cmd == "да")', 'Trim()', 'ToLower()'] },
+      hint: 'Методы можно вызывать цепочкой: input.Trim().ToLower()',
+      solution: 'string input = Console.ReadLine();\nstring cmd = input.Trim().ToLower();\nif (cmd == "да") Console.WriteLine("Поехали");\nelse Console.WriteLine("Не понял");',
+    },
+    {
+      id: 't04-b', title: 'Считай гласные', again: true,
+      task: 'Посчитай, сколько в слове <code>абракадабра</code> букв <code>а</code>. Пройди по строке циклом <code>foreach</code>. Ответ <code>5</code>',
+      start: 'string word = "абракадабра";\nint count = 0;\n\n\nConsole.WriteLine(count);',
+      check: { output: '5', contains: ['foreach', "'а'"] },
+      hint: 'foreach (char c in word) — внутри сравни c с символом \'а\' в одинарных кавычках',
+      solution: 'string word = "абракадабра";\nint count = 0;\nforeach (char c in word)\n{\n    if (c == \'а\') count++;\n}\nConsole.WriteLine(count);',
+    },
+    {
+      id: 't04-c', title: 'Палиндром', again: true,
+      task: 'Палиндром читается одинаково в обе стороны. Напиши проверку для слова <code>шалаш</code> без готового <code>Reverse</code>: сравнивай символы с краёв к середине. Выведи <code>True</code> или <code>False</code>',
+      start: 'string s = "шалаш";\n\n',
+      check: { output: 'True', contains: ['Length', '['], notContains: ['Reverse', 'WriteLine(true)', 'WriteLine("True")'] },
+      hint: 'bool ok = true; в цикле i до Length / 2 сравни s[i] и s[s.Length - 1 - i]',
+      solution: 'string s = "шалаш";\nbool ok = true;\nfor (int i = 0; i < s.Length / 2; i++)\n{\n    if (s[i] != s[s.Length - 1 - i]) ok = false;\n}\nConsole.WriteLine(ok);',
+    },
+    {
+      id: 't04-d', title: 'Разбор команды', hard: true,
+      task: 'Строка <code>меч:25;щит:10;зелье:5</code> хранит предметы и цены. Выведи каждый с новой строки, название прижато влево в 8 позициях, цена вправо в 4:<br><code>меч       25</code><br><code>щит       10</code><br><code>зелье      5</code>',
+      start: 'string data = "меч:25;щит:10;зелье:5";\n\n',
+      check: { output: 'меч       25\nщит       10\nзелье      5', contains: ['Split'] },
+      hint: 'Сначала Split(\';\'), потом каждый кусок Split(\':\'). Вывод: $"{p[0],-8}{p[1],4}"',
+      solution: 'string data = "меч:25;щит:10;зелье:5";\nforeach (string item in data.Split(\';\'))\n{\n    string[] p = item.Split(\':\');\n    Console.WriteLine($"{p[0],-8}{p[1],4}");\n}',
+    },
+  ],
+  minor: [
+    { h: 'Спецсимволы', t: '<code>\\n</code> новая строка, <code>\\t</code> табуляция, <code>\\"</code> кавычка внутри строки, <code>\\\\</code> обратная косая' },
+    { h: 'Строка с @', t: '<code>@"C:\\Games"</code>: косые черты читаются буквально, удобно для путей' },
+    { h: 'Методы char', t: '<code>char.IsDigit(c)</code>, <code>char.IsLetter(c)</code>, <code>char.ToUpper(c)</code>' },
+    { h: 'string.Format', t: 'Старая запись той же подстановки: <code>string.Format("{0} HP", hp)</code>. Встречается в учебниках' },
+  ],
+  recall: [
+    { id: 't04-r1', name: 'Неизменяемые строки', q: 'Почему напечатается «меч» и как это починить? Как называется это свойство строк?', code: 'string s = "меч";\ns.ToUpper();\nConsole.WriteLine(s);', points: ['строки неизменяемы', 'ToUpper вернул новую строку, её никто не сохранил', 'нужно s = s.ToUpper()'] },
+    { id: 't04-r2', name: 'Сравнение строк', q: 'string — ссылочный тип. Почему тогда == сравнивает текст?', points: ['для string оператор == определён так, что сравнивает содержимое', 'у обычных классов == сравнивает ссылки'] },
+    { id: 't04-r3', name: 'Разбор ввода', q: 'Игрок ввёл «  Взять МЕЧ ». Какими вызовами достать отсюда слово «меч»?', points: ['Trim убирает пробелы по краям', 'Split по пробелу даёт массив слов', 'взять элемент [1] и привести ToLower'] },
+  ],
+  quiz: [
+    { id: 't04-q1', q: 'Что напечатает программа?', code: 'string s = "abc";\ns.Replace("a", "x");\nConsole.WriteLine(s);', options: ['xbc', 'abc', 'x', COMPILE], a: 1, why: 'Replace вернул новую строку, её никто не сохранил', run: true },
+    { id: 't04-q2', q: 'Что напечатает программа?', code: 'string s = "game";\nConsole.WriteLine(s[1]);', options: ['g', 'a', 'ga', COMPILE], a: 1, why: 'Нумерация с нуля: 0 — g, 1 — a', run: true },
+    { id: 't04-q3', q: 'Что вернёт "меч".IndexOf("щ")?', options: ['0', 'null', '-1', 'Исключение'], a: 2, why: 'Минус один значит «не найдено»' },
+    { id: 't04-q4', q: 'Что будет?', code: 'string s = "кот";\ns[0] = \'р\';\nConsole.WriteLine(s);', options: ['рот', 'кот', COMPILE, 'р'], a: 2, why: 'Символы строки доступны только для чтения', run: true },
+    { id: 't04-q5', q: 'Когда нужен StringBuilder?', options: ['Всегда вместо string', 'Когда текст много раз меняют или собирают в цикле', 'Когда строка длиннее 100 символов', 'Для сравнения строк'], a: 1, why: 'Он меняет текст на месте и не создаёт новую строку каждый раз' },
+    { id: 't04-q6', q: 'Что напечатает программа?', code: 'Console.WriteLine($"{2.5:F1}|{4:D2}");', options: ['2.5|04', '2.50|4', '3|04', '2.5|4'], a: 0, why: 'F1 — один знак после точки, D2 — минимум две цифры', run: true },
+  ],
+  flow: '1 2 r1 3 a 4 5 b r2 6 c r3',
+  sheet: [
+    { t: 'Строка неизменяема: метод возвращает новую, результат надо сохранить', code: 's = s.Trim().ToLower();' },
+    { t: 'Первый символ <code>s[0]</code>, последний <code>s[s.Length - 1]</code>' },
+    { t: 'Формат: два знака, ведущие нули, ширина', code: '$"{x:F2} {n:D3} {name,-8}"' },
+    { t: 'Разрезать и склеить', code: 'string[] p = s.Split(\' \');\nstring t = string.Join(", ", p);' },
+    { t: '<b>StringBuilder</b>: сборка текста в цикле без лишних копий' },
+  ],
+};

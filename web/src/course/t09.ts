@@ -1,0 +1,107 @@
+import { COMPILE_ERR as COMPILE, type Topic } from './types';
+
+export const t09: Topic = {
+  id: 't09', n: 9, tier: 1,
+  title: 'Класс и объект',
+  sub: 'Абстракция, поля и методы, создание объектов',
+  core: [
+    {
+      h: 'Класс описывает, объект существует',
+      t: 'Класс — это описание: какие данные есть и что можно делать. Объект — конкретный экземпляр с собственными значениями, его создаёт <code>new</code>. Из одного класса делают сколько угодно объектов<br><br>Слово <code>public</code> разрешает обращаться к полю снаружи класса, подробно в теме «Инкапсуляция и свойства»',
+      code: 'class Monster\n{\n    public string Name;\n    public int Hp;\n}\n\nclass Program\n{\n    static void Main()\n    {\n        Monster a = new Monster();\n        a.Name = "Орк";\n        a.Hp = 50;\n        Monster b = new Monster();\n        b.Name = "Слизь";\n        b.Hp = 10;\n        a.Hp -= 20;\n        Console.WriteLine($"{a.Name} {a.Hp}, {b.Name} {b.Hp}");\n    }\n}',
+      out: 'Орк 30, Слизь 10',
+    },
+    {
+      h: 'Методы работают с данными своего объекта',
+      t: 'Поля и методы вместе называют членами класса: данные-члены и функции-члены. Метод видит поля того объекта, у которого его вызвали. <code>a.TakeDamage(15)</code> меняет <code>a</code> и не трогает остальных',
+      code: 'class Monster\n{\n    public string Name;\n    public int Hp;\n\n    public void TakeDamage(int damage)\n    {\n        Hp -= damage;\n        if (Hp < 0) Hp = 0;\n    }\n\n    public bool IsAlive()\n    {\n        return Hp > 0;\n    }\n}\n\nclass Program\n{\n    static void Main()\n    {\n        Monster m = new Monster();\n        m.Name = "Орк";\n        m.Hp = 20;\n        m.TakeDamage(15);\n        Console.WriteLine($"{m.Hp} {m.IsAlive()}");\n        m.TakeDamage(15);\n        Console.WriteLine($"{m.Hp} {m.IsAlive()}");\n    }\n}',
+      out: '5 True\n0 False',
+    },
+    {
+      h: 'Быстрое заполнение',
+      t: 'Поля можно задать сразу в фигурных скобках после <code>new</code>. Это называется инициализатор объекта',
+      code: 'var m = new Monster { Name = "Волк", Hp = 25 };\nConsole.WriteLine(m.Name + " " + m.Hp);\n\nclass Monster\n{\n    public string Name;\n    public int Hp;\n}',
+      out: 'Волк 25',
+    },
+    {
+      h: 'Переменная хранит ссылку',
+      t: 'Класс — ссылочный тип. Присваивание не копирует объект, обе переменные указывают на один. Поэтому <code>b.Hp = 1</code> видно и через <code>a</code>. Сравнение <code>==</code> у обычных классов проверяет, один ли это объект, а не одинаковые ли данные',
+      code: 'var a = new Monster { Hp = 50 };\nvar b = a;\nvar c = new Monster { Hp = 50 };\nConsole.WriteLine(a == c);\nb.Hp = 1;\nConsole.WriteLine(a.Hp);\nConsole.WriteLine(a == b);\n\nclass Monster { public int Hp; }',
+      out: 'False\n1\nTrue',
+    },
+    {
+      h: 'Поле без объекта',
+      t: 'Если объявить переменную класса и не создать объект, в ней <code>null</code>. Обращение к полю или методу уронит программу. Это самая частая ошибка в C# вообще',
+      code: 'class Weapon { public int Power = 5; }\nclass Hero { public Weapon Weapon; }\n\nclass Program\n{\n    static void Main()\n    {\n        Hero h = new Hero();\n        Console.WriteLine(h.Weapon.Power);\n    }\n}',
+      crash: 'NullReferenceException',
+    },
+    {
+      h: 'Абстракция',
+      t: 'Первый из принципов ООП. В класс берут только то, что важно для задачи, остальное отбрасывают. У монстра в игре есть здоровье и урон, а цвет глаз не нужен. Второй смысл: пользуешься объектом через понятные методы и не думаешь, как они устроены внутри. Ты вызываешь <code>TakeDamage</code> и не проверяешь, как там считается здоровье<br><br>Четыре принципа ООП: абстракция, инкапсуляция, наследование, полиморфизм. Остальные три разбираются в темах «Инкапсуляция и свойства», «Наследование» и «Полиморфизм»',
+    },
+  ],
+  tasks: [
+    {
+      id: 't09-a', title: 'Добавь лечение',
+      task: 'Допиши в класс метод <code>Heal(int amount)</code>: прибавляет здоровье, но не выше 100. Вывод: <code>80</code> и <code>100</code>',
+      start: 'class Hero\n{\n    public int Hp = 60;\n\n}\n\nclass Program\n{\n    static void Main()\n    {\n        Hero h = new Hero();\n        h.Heal(20);\n        Console.WriteLine(h.Hp);\n        h.Heal(50);\n        Console.WriteLine(h.Hp);\n    }\n}',
+      check: { output: '80\n100', contains: ['void Heal(int '] },
+      hint: 'public void Heal(int amount) { прибавь; если больше 100 — поставь 100 }',
+      solution: 'class Hero\n{\n    public int Hp = 60;\n\n    public void Heal(int amount)\n    {\n        Hp += amount;\n        if (Hp > 100) Hp = 100;\n    }\n}\n\nclass Program\n{\n    static void Main()\n    {\n        Hero h = new Hero();\n        h.Heal(20);\n        Console.WriteLine(h.Hp);\n        h.Heal(50);\n        Console.WriteLine(h.Hp);\n    }\n}',
+    },
+    {
+      id: 't09-b', title: 'Кошелёк с нуля', again: true,
+      task: 'Напиши класс <code>Wallet</code>: поле <code>Gold</code>, метод <code>Add(int n)</code> и метод <code>Spend(int n)</code>. <code>Spend</code> возвращает <code>true</code> и списывает, если денег хватает, иначе возвращает <code>false</code> и ничего не меняет. Main писать не надо, проверка вызовет класс сама',
+      start: '',
+      harness: 'var w = new Wallet();\nw.Add(100);\nConsole.WriteLine(w.Spend(30));\nConsole.WriteLine(w.Gold);\nConsole.WriteLine(w.Spend(500));\nConsole.WriteLine(w.Gold);',
+      check: { output: 'True\n70\nFalse\n70', contains: ['class Wallet', 'bool Spend('] },
+      hint: 'Все члены public. В Spend сначала if (n > Gold) return false;',
+      solution: 'class Wallet\n{\n    public int Gold;\n\n    public void Add(int n)\n    {\n        Gold += n;\n    }\n\n    public bool Spend(int n)\n    {\n        if (n > Gold) return false;\n        Gold -= n;\n        return true;\n    }\n}',
+    },
+    {
+      id: 't09-c', title: 'Два бойца',
+      task: 'Напиши класс <code>Fighter</code> с полями <code>Name</code>, <code>Hp</code>, <code>Power</code> и методом <code>Hit(Fighter enemy)</code>, который отнимает у противника здоровье на величину своей силы. Проверка сведёт двух бойцов',
+      start: 'class Fighter\n{\n\n}',
+      harness: 'var a = new Fighter { Name = "Тор", Hp = 100, Power = 30 };\nvar b = new Fighter { Name = "Орк", Hp = 80, Power = 12 };\na.Hit(b);\nb.Hit(a);\na.Hit(b);\nConsole.WriteLine($"{a.Name} {a.Hp}, {b.Name} {b.Hp}");',
+      check: { output: 'Тор 88, Орк 20', contains: ['void Hit(Fighter '] },
+      hint: 'Параметр метода — другой объект того же класса: enemy.Hp -= Power',
+      solution: 'class Fighter\n{\n    public string Name;\n    public int Hp;\n    public int Power;\n\n    public void Hit(Fighter enemy)\n    {\n        enemy.Hp -= Power;\n    }\n}',
+    },
+    {
+      id: 't09-d', title: 'Отряд', hard: true,
+      task: 'Напиши класс <code>Squad</code>. Внутри список бойцов, метод <code>Join(string name, int power)</code>, метод <code>TotalPower()</code> возвращает сумму сил, метод <code>Strongest()</code> возвращает имя самого сильного. Для бойца сделай отдельный класс',
+      start: '',
+      harness: 'var s = new Squad();\ns.Join("Тор", 30);\ns.Join("Лара", 45);\ns.Join("Орк", 20);\nConsole.WriteLine(s.TotalPower());\nConsole.WriteLine(s.Strongest());',
+      check: { output: '95\nЛара', contains: ['class Squad', 'List<'] },
+      hint: 'List<Member> members = new List<Member>(); как поле. Максимум ищи так же, как в массиве',
+      solution: 'class Member\n{\n    public string Name;\n    public int Power;\n}\n\nclass Squad\n{\n    List<Member> members = new List<Member>();\n\n    public void Join(string name, int power)\n    {\n        members.Add(new Member { Name = name, Power = power });\n    }\n\n    public int TotalPower()\n    {\n        int sum = 0;\n        foreach (var m in members) sum += m.Power;\n        return sum;\n    }\n\n    public string Strongest()\n    {\n        Member best = members[0];\n        foreach (var m in members)\n        {\n            if (m.Power > best.Power) best = m;\n        }\n        return best.Name;\n    }\n}',
+    },
+  ],
+  minor: [
+    { h: 'this', t: 'Внутри метода <code>this</code> — это текущий объект. Нужен, когда имя параметра совпало с именем поля: <code>this.hp = hp;</code>' },
+    { h: 'Проверка на null', t: '<code>h.Weapon?.Power</code> вернёт <code>null</code> вместо падения, <code>x ?? 0</code> подставит 0, если слева <code>null</code>' },
+    { h: 'Когда удаляется объект', t: 'Когда на него не осталось ссылок, сборщик мусора освободит память сам. Вручную удалять не нужно' },
+  ],
+  recall: [
+    { id: 't09-r1', name: 'Класс или объект', q: 'Где здесь класс, где объект? Сколько объектов создано и чем они отличаются друг от друга?', code: 'var a = new Monster();\nvar b = new Monster();\nvar c = a;', points: ['Monster — класс, описание', 'создано два объекта, по числу new', 'у каждого свои значения полей', 'c — не новый объект, а вторая ссылка на a'] },
+    { id: 't09-r2', name: 'Опасная строка', q: 'Почему эта строка может уронить программу и что надо сделать раньше?', code: 'hero.Weapon.Attack();', points: ['Weapon может быть null, если объект не создали', 'будет NullReferenceException', 'сначала положить в поле объект: hero.Weapon = new Weapon()'] },
+    { id: 't09-r3', name: 'Абстракция', q: 'Объясни абстракцию на примере монстра из игры', points: ['берём только важное для задачи: здоровье, урон', 'лишнее отбрасываем', 'пользуемся методами, не вникая, как они устроены внутри'] },
+  ],
+  quiz: [
+    { id: 't09-q1', q: 'Что напечатает программа?', code: 'var a = new Box { Size = 1 };\nvar b = a;\nb.Size = 9;\nConsole.WriteLine(a.Size);\nclass Box { public int Size; }', options: ['1', '9', '0', COMPILE], a: 1, why: 'Класс — ссылочный тип, a и b указывают на один объект', run: true },
+    { id: 't09-q2', q: 'Что делает new?', options: ['Объявляет класс', 'Создаёт объект в куче и возвращает ссылку', 'Копирует объект', 'Обнуляет поля'], a: 1, why: 'Класс описывают один раз, а new создаёт экземпляр' },
+    { id: 't09-q3', q: 'Что напечатает программа?', code: 'var a = new Box { Size = 5 };\nvar b = new Box { Size = 5 };\nConsole.WriteLine(a == b);\nclass Box { public int Size; }', options: ['True', 'False', '5', COMPILE], a: 1, why: 'Данные одинаковые, но объекта два. == сравнивает ссылки', run: true },
+    { id: 't09-q4', q: 'Что хранится в поле типа string, если его не задали?', options: ['Пустая строка', 'null', 'Пробел', 'Ошибка компиляции'], a: 1, why: 'Поле ссылочного типа по умолчанию null, числовое — 0' },
+    { id: 't09-q5', q: 'Какой набор — четыре принципа ООП?', options: ['Класс, объект, метод, поле', 'Абстракция, инкапсуляция, наследование, полиморфизм', 'Инкапсуляция, компиляция, наследование, рекурсия', 'Абстракция, интерфейс, структура, класс'], a: 1, why: 'Их спрашивают почти на любом экзамене и собеседовании' },
+    { id: 't09-q6', q: 'Что напечатает программа?', code: 'var c = new Counter();\nc.Up();\nc.Up();\nvar d = new Counter();\nd.Up();\nConsole.WriteLine($"{c.N} {d.N}");\nclass Counter\n{\n    public int N;\n    public void Up() { N++; }\n}', options: ['3 3', '2 1', '2 3', '1 1'], a: 1, why: 'У каждого объекта своё поле N', run: true },
+    { id: 't09-q7', q: 'Абстракция — это', options: ['Запрет доступа к полям', 'Выделение только важных для задачи свойств и действий', 'Создание класса на основе другого', 'Один метод с разным поведением'], a: 1, why: 'Остальные варианты: инкапсуляция, наследование, полиморфизм' },
+  ],
+  flow: '1 r1 2 a 3 4 b 5 r2 c 6 r3',
+  sheet: [
+    { t: '<b>Класс</b>: описание. <b>Объект</b> — экземпляр, создаётся через new', code: 'var m = new Monster { Name = "Орк", Hp = 50 };' },
+    { t: 'Метод меняет тот объект, у которого вызван', code: 'm.TakeDamage(10);' },
+    { t: 'Присваивание копирует ссылку, == сравнивает ссылки' },
+    { t: 'Объект не создан — null — NullReferenceException' },
+    { t: 'Принципы ООП: абстракция, инкапсуляция, наследование, полиморфизм' },
+  ],
+};

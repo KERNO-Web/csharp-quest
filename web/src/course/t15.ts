@@ -1,0 +1,106 @@
+import { COMPILE_ERR as COMPILE, type Topic } from './types';
+
+export const t15: Topic = {
+  id: 't15', n: 15, tier: 1,
+  title: 'Полиморфизм',
+  sub: 'Абстрактные и виртуальные члены, один вызов с разным поведением',
+  core: [
+    {
+      h: 'Один вызов, разное поведение',
+      t: 'Полиморфизм — четвёртый принцип ООП. Код работает с базовым типом, а каждый объект ведёт себя по-своему. Цикл ниже не знает, какие там враги, и ему не нужно меняться, когда появятся новые',
+      code: 'Enemy[] wave = { new Orc(), new Archer(), new Orc() };\nint total = 0;\nforeach (Enemy e in wave) total += e.Damage();\nConsole.WriteLine(total);\n\nclass Enemy { public virtual int Damage() { return 0; } }\nclass Orc : Enemy { public override int Damage() { return 10; } }\nclass Archer : Enemy { public override int Damage() { return 7; } }',
+      out: '27',
+    },
+    {
+      h: 'Чем это лучше цепочки if',
+      t: 'Без полиморфизма пришлось бы писать: если орк — 10, если лучник — 7. Такая проверка расползается по всей программе, и новый враг требует правок в каждом месте. С полиморфизмом добавляешь один класс, остальной код не трогаешь',
+      code: 'static int Damage(string kind)\n{\n    if (kind == "orc") return 10;\n    if (kind == "archer") return 7;\n    return 0; // новый враг, а правку забыли\n}\nConsole.WriteLine(Damage("troll"));',
+      out: '0',
+    },
+    {
+      h: 'abstract: поведение обязателен описать потомок',
+      t: 'Какой урон у «просто врага»? Осмысленного ответа нет. Абстрактный метод не имеет тела, а потомок обязан его написать. Класс с таким методом тоже помечают <code>abstract</code><br><br>При этом в абстрактном классе могут быть обычные поля и методы, общие для всех',
+      code: 'Enemy e = new Orc();\ne.Introduce();\n\nabstract class Enemy\n{\n    public abstract string Name { get; }\n    public abstract int Damage();\n    public void Introduce() { Console.WriteLine($"{Name}, урон {Damage()}"); }\n}\n\nclass Orc : Enemy\n{\n    public override string Name => "Орк";\n    public override int Damage() { return 10; }\n}',
+      out: 'Орк, урон 10',
+    },
+    {
+      h: 'Объект абстрактного класса создать нельзя',
+      t: 'Он недописан, поэтому <code>new Enemy()</code> запрещён. Но переменная и список типа <code>Enemy</code> — нормально, внутри лежат потомки',
+      code: 'Enemy e = new Enemy();\n\nabstract class Enemy { public abstract int Damage(); }',
+      err: 'CS0144',
+    },
+    {
+      h: 'Забыл реализовать',
+      t: 'Потомок обязан реализовать все абстрактные члены или сам стать <code>abstract</code>. Компилятор проследит, и это главное отличие от <code>virtual</code>, где забывчивость пройдёт молча',
+      code: 'abstract class Enemy { public abstract int Damage(); }\nclass Troll : Enemy { }\n\nclass Program { static void Main() { } }',
+      err: 'CS0534',
+    },
+    {
+      h: 'virtual или abstract',
+      t: '<b>virtual</b>: есть разумное поведение по умолчанию, потомок меняет по желанию<br><b>abstract</b>: поведения по умолчанию нет, потомок обязан написать своё<br><br>В обоих случаях потомок пишет <code>override</code>, и работает позднее связывание',
+    },
+  ],
+  tasks: [
+    {
+      id: 't15-a', title: 'Новый враг',
+      task: 'Добавь класс <code>Troll</code> с уроном 25 и поставь одного тролля в волну. Цикл не трогай. Вывод <code>42</code>',
+      start: 'Enemy[] wave = { new Orc(), new Archer() };\nint total = 0;\nforeach (Enemy e in wave) total += e.Damage();\nConsole.WriteLine(total);\n\nclass Enemy { public virtual int Damage() { return 0; } }\nclass Orc : Enemy { public override int Damage() { return 10; } }\nclass Archer : Enemy { public override int Damage() { return 7; } }\n',
+      check: { output: '42', contains: ['class Troll : Enemy', 'new Troll()', 'foreach (Enemy e in wave) total += e.Damage();'] },
+      hint: 'Скопируй строку с Orc и поменяй имя и число',
+      solution: 'Enemy[] wave = { new Orc(), new Archer(), new Troll() };\nint total = 0;\nforeach (Enemy e in wave) total += e.Damage();\nConsole.WriteLine(total);\n\nclass Enemy { public virtual int Damage() { return 0; } }\nclass Orc : Enemy { public override int Damage() { return 10; } }\nclass Archer : Enemy { public override int Damage() { return 7; } }\nclass Troll : Enemy { public override int Damage() { return 25; } }\n',
+    },
+    {
+      id: 't15-b', title: 'Фигуры', again: true,
+      task: 'Самая частая экзаменационная задача по ООП. Абстрактный класс <code>Shape</code> с абстрактным методом <code>double Area()</code>. Потомки: <code>Rect(double w, double h)</code> и <code>Circle(double r)</code>. Площадь круга: <code>Math.PI * r * r</code>',
+      start: '',
+      harness: 'Shape[] all = { new Rect(3, 4), new Circle(2) };\nforeach (Shape s in all) Console.WriteLine($"{s.Area():F2}");',
+      check: { output: '12.00\n12.57', contains: ['abstract class Shape', 'abstract double Area()', 'override double Area()'] },
+      hint: 'У каждой фигуры свои поля и конструктор, метод с override',
+      solution: 'abstract class Shape\n{\n    public abstract double Area();\n}\n\nclass Rect : Shape\n{\n    double w, h;\n    public Rect(double w, double h) { this.w = w; this.h = h; }\n    public override double Area() { return w * h; }\n}\n\nclass Circle : Shape\n{\n    double r;\n    public Circle(double r) { this.r = r; }\n    public override double Area() { return Math.PI * r * r; }\n}',
+    },
+    {
+      id: 't15-c', title: 'Заклинания',
+      task: 'Абстрактный класс <code>Spell</code>: свойство <code>Cost</code> (абстрактное, только <code>get</code>) и метод <code>Cast(Target t)</code> (абстрактный). <code>Fireball</code> стоит 20 и отнимает 40 здоровья, <code>Heal</code> стоит 10 и прибавляет 25',
+      start: 'class Target { public int Hp = 100; }\n\n',
+      harness: 'var t = new Target();\nint mana = 100;\nforeach (Spell s in new Spell[] { new Fireball(), new Heal(), new Fireball() })\n{\n    mana -= s.Cost;\n    s.Cast(t);\n}\nConsole.WriteLine($"{t.Hp} {mana}");',
+      check: { output: '45 50', contains: ['abstract class Spell', 'override'] },
+      hint: 'public abstract int Cost { get; } У потомка: public override int Cost => 20;',
+      solution: 'class Target { public int Hp = 100; }\n\nabstract class Spell\n{\n    public abstract int Cost { get; }\n    public abstract void Cast(Target t);\n}\n\nclass Fireball : Spell\n{\n    public override int Cost => 20;\n    public override void Cast(Target t) { t.Hp -= 40; }\n}\n\nclass Heal : Spell\n{\n    public override int Cost => 10;\n    public override void Cast(Target t) { t.Hp += 25; }\n}',
+    },
+    {
+      id: 't15-d', title: 'Зарплаты', hard: true,
+      task: 'Абстрактный <code>Employee</code> с именем в конструкторе и методом <code>decimal Pay()</code>. <code>Manager(name, salary)</code> получает оклад. <code>Freelancer(name, rate, hours)</code> — ставку на часы. <code>Lead</code> — это менеджер, который получает на 20% больше: используй <code>base.Pay()</code>',
+      start: '',
+      harness: 'Employee[] team = { new Manager("Аня", 1000), new Freelancer("Боб", 20, 30), new Lead("Вера", 1000) };\nforeach (Employee e in team) Console.WriteLine($"{e.Name} {e.Pay():F0}");',
+      check: { output: 'Аня 1000\nБоб 600\nВера 1200', contains: ['abstract class Employee', 'class Lead : Manager', 'base.Pay()'] },
+      hint: 'Pay() у Manager переопределён, Lead может переопределить его ещё раз. Множитель для decimal: 1.2m',
+      solution: 'abstract class Employee\n{\n    public string Name { get; }\n    public Employee(string name) { Name = name; }\n    public abstract decimal Pay();\n}\n\nclass Manager : Employee\n{\n    decimal salary;\n    public Manager(string name, decimal salary) : base(name) { this.salary = salary; }\n    public override decimal Pay() { return salary; }\n}\n\nclass Freelancer : Employee\n{\n    decimal rate;\n    int hours;\n    public Freelancer(string name, decimal rate, int hours) : base(name)\n    {\n        this.rate = rate;\n        this.hours = hours;\n    }\n    public override decimal Pay() { return rate * hours; }\n}\n\nclass Lead : Manager\n{\n    public Lead(string name, decimal salary) : base(name, salary) { }\n    public override decimal Pay() { return base.Pay() * 1.2m; }\n}',
+    },
+  ],
+  minor: [
+    { h: 'Два вида полиморфизма', t: 'Перегрузка методов — статический, выбор при компиляции. <code>virtual</code> и <code>override</code> — динамический, выбор во время работы. Когда говорят просто «полиморфизм», обычно имеют в виду второй' },
+    { h: 'Конструктор абстрактного класса', t: 'Он может быть, хоть <code>new</code> и запрещён. Его вызывают потомки через <code>base</code>' },
+  ],
+  recall: [
+    { id: 't15-r1', name: 'if или класс', q: 'В игру добавляют нового врага. Что придётся менять в первом варианте и что во втором?', code: '// 1\nif (kind == "orc") hp -= 10;\nelse if (kind == "archer") hp -= 7;\n\n// 2\nhp -= enemy.Damage();', points: ['в первом править каждое место с такими if', 'во втором только добавить новый класс', 'это полиморфизм: вызов один, поведение зависит от объекта'] },
+    { id: 't15-r2', name: 'virtual или abstract', q: 'Метод Damage у врага сделать virtual или abstract? От чего зависит выбор?', points: ['virtual, если есть разумное значение по умолчанию', 'abstract, если его нет, тогда потомок обязан написать своё', 'забытый abstract не соберётся, забытый virtual пройдёт молча'] },
+    { id: 't15-r3', name: 'Объект и переменная', q: 'Почему первая строка запрещена, а вторая нормальная? Enemy — абстрактный класс', code: 'Enemy a = new Enemy();\nEnemy b = new Orc();', points: ['абстрактный класс недописан, объект создать нельзя', 'переменная этого типа разрешена', 'внутри неё лежит потомок, у которого всё реализовано'] },
+  ],
+  quiz: [
+    { id: 't15-q1', q: 'Что такое полиморфизм?', options: ['Скрытие данных', 'Один интерфейс вызова и разное поведение у разных объектов', 'Создание нескольких объектов', 'Наследование от двух классов'], a: 1, why: 'Скрытие данных — инкапсуляция' },
+    { id: 't15-q2', q: 'Что будет?', code: 'abstract class A { public abstract void F() { } }\nclass P { static void Main() { } }', options: ['Соберётся', COMPILE, 'Предупреждение', 'NotImplementedException'], a: 1, why: 'У абстрактного метода не бывает тела, после скобок ставят точку с запятой' },
+    { id: 't15-q3', q: 'Может ли в абстрактном классе быть обычный метод с телом?', options: ['Да', 'Нет', 'Только static', 'Только private'], a: 0, why: 'Этим он и отличается от классического интерфейса: общий код пишется в нём' },
+    { id: 't15-q4', q: 'Что напечатает программа?', code: 'A[] a = { new B(), new C() };\nforeach (A x in a) Console.Write(x.N());\nabstract class A { public abstract int N(); }\nclass B : A { public override int N() { return 1; } }\nclass C : B { public override int N() { return 2; } }', options: ['11', '12', '22', COMPILE], a: 1, why: 'У каждого объекта работает своя версия', run: true },
+    { id: 't15-q5', q: 'Обычный класс содержит абстрактный метод. Что будет?', options: ['Всё нормально', 'Не соберётся, класс тоже должен быть abstract', 'Метод вернёт null', 'Метод станет virtual'], a: 1, why: 'Иначе можно было бы создать объект с методом без тела' },
+    { id: 't15-q6', q: 'Перегрузка методов — это полиморфизм', options: ['Динамический', 'Статический, выбор при компиляции', 'Не имеет отношения', 'Абстрактный'], a: 1, why: 'Компилятор выбирает метод по аргументам заранее' },
+    { id: 't15-q7', q: 'Каким словом потомок реализует абстрактный метод?', options: ['virtual', 'new', 'override', 'abstract'], a: 2, why: 'Так же, как при переопределении virtual' },
+  ],
+  flow: '1 a 2 r1 3 4 r3 b 5 c 6 r2',
+  sheet: [
+    { t: '<b>Полиморфизм</b>: один вызов, поведение зависит от объекта', code: 'foreach (Enemy e in wave) hp -= e.Damage();' },
+    { t: '<b>abstract</b> метод без тела, потомок обязан реализовать', code: 'abstract class Shape\n{\n    public abstract double Area();\n}' },
+    { t: 'Объект абстрактного класса создать нельзя, переменную можно' },
+    { t: '<b>virtual</b>: есть поведение по умолчанию. <b>abstract</b> — нет, писать обязательно' },
+    { t: 'Перегрузка — статический полиморфизм, override — динамический' },
+  ],
+};

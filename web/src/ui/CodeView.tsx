@@ -1,52 +1,28 @@
 import type { ReactNode } from 'react';
 
-const KW = new Set('abstract as base break case catch class const continue default do else enum explicit false finally for foreach goto if implicit in interface internal is namespace new null out override private protected public readonly ref return sealed static struct switch this throw true try using virtual void while var get set'.split(' '));
-const TY = new Set('int string bool double float char long object decimal byte short uint Console List Dictionary Array String Math Exception'.split(' '));
+const KW = new Set('abstract as base break case catch class const continue default delegate do else enum event explicit false finally for foreach goto if implicit in interface internal is lock namespace new null out override params private protected public readonly record ref return sealed static struct switch this throw true try typeof using var virtual void when where while yield get set init'.split(' '));
+const TY = new Set('int string bool double float char long object decimal byte short uint Console List Dictionary Array String Math Exception Random Func Action Program'.split(' '));
 
-// Very small C# highlighter for read-only snippets.
-export function highlight(line: string): ReactNode[] {
+/** раскраска для кода, который нельзя править: вопросы, шпаргалка, решение */
+function paint(code: string): ReactNode[] {
   const out: ReactNode[] = [];
-  const re = /(\/\/.*$)|("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z0-9_]*)|(\s+)|(.)/g;
-  let m: RegExpExecArray | null;
+  const re = /(\/\/.*|\/\*[\s\S]*?\*\/)|(\$?@?"(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?)|(\b\d+(?:\.\d+)?[mfdL]?\b)|([\p{L}_][\p{L}\p{N}_]*)|(\s+|.)/gu;
   let i = 0;
-  while ((m = re.exec(line))) {
-    const [t, com, str, num, id] = m;
-    const k = i++;
-    if (com) out.push(<span key={k} className="tk-com">{t}</span>);
-    else if (str) out.push(<span key={k} className="tk-str">{t}</span>);
-    else if (num) out.push(<span key={k} className="tk-num">{t}</span>);
-    else if (id && KW.has(id)) out.push(<span key={k} className="tk-kw">{t}</span>);
-    else if (id && TY.has(id)) out.push(<span key={k} className="tk-ty">{t}</span>);
-    else if (id && line[re.lastIndex] === '(') out.push(<span key={k} className="tk-fn">{t}</span>);
-    else out.push(t);
+  for (const m of code.matchAll(re)) {
+    const [t, com, str, n, id] = m;
+    const cls = com ? 'c-com' : str ? 'c-str' : n ? 'c-num' : id && KW.has(id) ? 'c-key' : id && TY.has(id) ? 'c-type' : '';
+    out.push(cls ? <span key={i++} className={cls}>{t}</span> : t);
   }
   return out;
 }
 
-type Props = {
-  code: string;
-  hl?: number[];
-  onLine?: (n: number) => void;
-  lineClass?: (n: number) => string;
-  renderLine?: (line: string, n: number) => ReactNode;
-};
-
-export function CodeView({ code, hl = [], onLine, lineClass, renderLine }: Props) {
-  const lines = code.split('\n');
+export function CodeView({ code }: { code: string }) {
   return (
-    <div className="code" role={onLine ? 'listbox' : undefined}>
-      {lines.map((l, idx) => {
-        const n = idx + 1;
-        const cls = ['ln', hl.includes(n) ? 'hl' : '', onLine ? 'tap' : '', lineClass?.(n) ?? ''].join(' ');
-        return onLine ? (
-          <div key={n} data-n={n} className={cls} role="option" tabIndex={0} aria-selected={false}
-            onClick={() => onLine(n)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onLine(n); } }}>
-            <span className="lc">{renderLine ? renderLine(l, n) : highlight(l)}</span>
-          </div>
-        ) : (
-          <div key={n} data-n={n} className={cls}><span className="lc">{renderLine ? renderLine(l, n) : highlight(l)}</span></div>
-        );
+    <pre className="code-view">
+      {code.split('\n').map((l, i) => {
+        const n = /^ */.exec(l)![0].length;
+        return <code key={i} style={{ paddingLeft: `calc(var(--sp) * ${n}ch + 2ch)`, textIndent: `calc(var(--sp) * -${n}ch - 2ch)` }}>{n > 0 && <span className="ind">{l.slice(0, n)}</span>}{l ? paint(l.slice(n)) : '\u00a0'}</code>;
       })}
-    </div>
+    </pre>
   );
 }

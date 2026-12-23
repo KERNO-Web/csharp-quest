@@ -1,0 +1,95 @@
+import { COMPILE_ERR as COMPILE, type Topic } from './types';
+
+export const t13: Topic = {
+  id: 't13', n: 13, tier: 1,
+  title: 'Наследование',
+  sub: 'Базовый класс и потомок, ромбовидное наследование, раннее и позднее связывание',
+  core: [
+    {
+      h: 'Потомок получает всё от родителя',
+      t: '<code>class Goblin : Monster</code> читается «гоблин — это монстр». Потомок получает поля и методы родителя и добавляет свои. Общий код пишется один раз. Третий принцип ООП<br><br>Наследование уместно, когда можно сказать «X — это Y». Меч у героя есть, но герой — не меч, поэтому там наследование не подходит',
+      code: 'class Monster\n{\n    public int Hp = 30;\n    public void TakeDamage(int d) { Hp -= d; }\n}\n\nclass Goblin : Monster\n{\n    public int Stolen;\n    public void Steal(int gold) { Stolen += gold; }\n}\n\nclass Program\n{\n    static void Main()\n    {\n        var g = new Goblin();\n        g.TakeDamage(10);\n        g.Steal(5);\n        Console.WriteLine($"{g.Hp} {g.Stolen}");\n    }\n}',
+      out: '20 5',
+    },
+    {
+      h: 'Потомка можно положить в переменную родителя',
+      t: 'Гоблин — это монстр, значит, он подходит везде, где ждут монстра. Это <b>upcast</b>, приведение вверх, происходит само. Но через такую переменную видно только то, что есть у <code>Monster</code>',
+      code: 'Monster m = new Goblin();\nm.Steal(5);\n\nclass Monster { public int Hp = 30; }\nclass Goblin : Monster { public void Steal(int gold) { } }',
+      err: 'CS1061',
+    },
+    {
+      h: 'Обратно: is и as',
+      t: 'Приведение вниз, <b>downcast</b>, может не получиться: монстр не обязан быть гоблином. Скобки <code>(Goblin)m</code> при неудаче бросят <code>InvalidCastException</code>. Безопасно так: <code>if (m is Goblin g)</code> — проверит и сразу даст переменную нужного типа. <code>as</code> вернёт <code>null</code>, если тип не тот',
+      code: 'Monster[] all = { new Goblin(), new Slime() };\nforeach (Monster m in all)\n{\n    if (m is Goblin g) Console.WriteLine($"Гоблин украл {g.Steal()}");\n    else Console.WriteLine("Не гоблин");\n}\nConsole.WriteLine((all[1] as Goblin) == null);\n\nclass Monster { }\nclass Goblin : Monster { public int Steal() { return 5; } }\nclass Slime : Monster { }',
+      out: 'Гоблин украл 5\nНе гоблин\nTrue',
+    },
+    {
+      h: 'Раннее и позднее связывание',
+      t: 'Связывание — это выбор, какой именно метод вызвать<br><b>Раннее</b> (статическое): решает компилятор по типу <b>переменной</b>. Так работают обычные методы<br><b>Позднее</b> (динамическое): решается во время работы по типу <b>объекта</b>. Так работают методы со словами <code>virtual</code> и <code>override</code><br><br>В примере переменная одна, типа <code>Monster</code>, а объект внутри <code>Goblin</code>',
+      code: 'Monster m = new Goblin();\nm.Early();\nm.Late();\n\nclass Monster\n{\n    public void Early() { Console.WriteLine("Monster"); }\n    public virtual void Late() { Console.WriteLine("Monster"); }\n}\n\nclass Goblin : Monster\n{\n    public new void Early() { Console.WriteLine("Goblin"); }\n    public override void Late() { Console.WriteLine("Goblin"); }\n}',
+      out: 'Monster\nGoblin',
+    },
+    {
+      h: 'Ромбовидное наследование',
+      t: 'Представь: от <code>A</code> наследуются <code>B</code> и <code>C</code>, оба меняют метод <code>Run</code>. Класс <code>D</code> наследуется сразу от <code>B</code> и <code>C</code>. Какой <code>Run</code> он получит? Схема похожа на ромб, отсюда название<br><br>В C# у класса может быть только один родитель, поэтому для классов этой проблемы нет: код просто не соберётся. Несколько ролей сразу дают интерфейсы, это темы «Интерфейсы» и «Множественная и явная реализация»',
+      code: 'class A { }\nclass B : A { }\nclass C : A { }\nclass D : B, C { }\n\nclass Program { static void Main() { } }',
+      err: 'CS1721',
+    },
+  ],
+  tasks: [
+    {
+      id: 't13-a', title: 'Убери повтор',
+      task: 'В двух классах одинаковый код. Вынеси общее в класс <code>Unit</code> и унаследуй от него оба. Вывод прежний: <code>90 40</code>',
+      start: 'class Knight\n{\n    public int Hp = 100;\n    public void TakeDamage(int d) { Hp -= d; }\n}\n\nclass Archer\n{\n    public int Hp = 50;\n    public void TakeDamage(int d) { Hp -= d; }\n}\n\nclass Program\n{\n    static void Main()\n    {\n        var k = new Knight();\n        var a = new Archer();\n        k.TakeDamage(10);\n        a.TakeDamage(10);\n        Console.WriteLine($"{k.Hp} {a.Hp}");\n    }\n}',
+      check: { output: '90 40', contains: ['class Unit', 'class Knight : Unit', 'class Archer : Unit'] },
+      hint: 'В Unit поле Hp и метод. Начальное здоровье потомки ставят в своём конструкторе: public Knight() { Hp = 100; }',
+      solution: 'class Unit\n{\n    public int Hp;\n    public void TakeDamage(int d) { Hp -= d; }\n}\n\nclass Knight : Unit\n{\n    public Knight() { Hp = 100; }\n}\n\nclass Archer : Unit\n{\n    public Archer() { Hp = 50; }\n}\n\nclass Program\n{\n    static void Main()\n    {\n        var k = new Knight();\n        var a = new Archer();\n        k.TakeDamage(10);\n        a.TakeDamage(10);\n        Console.WriteLine($"{k.Hp} {a.Hp}");\n    }\n}',
+    },
+    {
+      id: 't13-b', title: 'Кто в списке',
+      task: 'Напиши в классе <code>Tools</code> метод <code>CountMages(List&lt;Unit&gt; units)</code>, который считает, сколько в списке магов',
+      start: 'class Unit { }\nclass Mage : Unit { }\nclass Knight : Unit { }\n\nstatic class Tools\n{\n\n}',
+      harness: 'var list = new List<Unit> { new Mage(), new Knight(), new Mage(), new Unit() };\nConsole.WriteLine(Tools.CountMages(list));',
+      check: { output: '2', contains: ['is Mage'] },
+      hint: 'foreach (Unit u in units) if (u is Mage) count++;',
+      solution: 'class Unit { }\nclass Mage : Unit { }\nclass Knight : Unit { }\n\nstatic class Tools\n{\n    public static int CountMages(List<Unit> units)\n    {\n        int count = 0;\n        foreach (Unit u in units)\n        {\n            if (u is Mage) count++;\n        }\n        return count;\n    }\n}',
+    },
+    {
+      id: 't13-c', title: 'Предметы с нуля', again: true,
+      task: 'Напиши базовый класс <code>Item</code> (имя и цена через конструктор, оба свойства снаружи только читаются), от него <code>Weapon</code> (ещё урон) и <code>Potion</code> (ещё сколько лечит). Конструкторы потомков вызывают <code>base</code>',
+      start: '',
+      harness: 'var w = new Weapon("Меч", 50, 12);\nvar p = new Potion("Зелье", 10, 30);\nItem[] shop = { w, p };\nint sum = 0;\nforeach (Item i in shop) { Console.WriteLine($"{i.Name} {i.Price}"); sum += i.Price; }\nConsole.WriteLine($"{sum} {w.Damage} {p.Heal}");',
+      check: { output: 'Меч 50\nЗелье 10\n60 12 30', contains: ['class Weapon : Item', 'class Potion : Item', ': base('] },
+      hint: 'public Weapon(string name, int price, int damage) : base(name, price) { Damage = damage; }',
+      solution: 'class Item\n{\n    public string Name { get; }\n    public int Price { get; }\n\n    public Item(string name, int price)\n    {\n        Name = name;\n        Price = price;\n    }\n}\n\nclass Weapon : Item\n{\n    public int Damage { get; }\n    public Weapon(string name, int price, int damage) : base(name, price)\n    {\n        Damage = damage;\n    }\n}\n\nclass Potion : Item\n{\n    public int Heal { get; }\n    public Potion(string name, int price, int heal) : base(name, price)\n    {\n        Heal = heal;\n    }\n}',
+    },
+  ],
+  minor: [
+    { h: 'Все классы — потомки object', t: 'Даже если родитель не указан. Поэтому у любого объекта есть <code>ToString()</code>, <code>Equals()</code> и <code>GetType()</code>. Подробно в теме «abstract, sealed и object»' },
+    { h: 'Цепочка', t: 'Родитель один, но цепочка может быть длинной: <code>Boss : Goblin</code>, <code>Goblin : Monster</code>. Boss получает всё от обоих' },
+    { h: 'private у родителя', t: 'Приватные поля в объекте потомка физически есть, но обратиться к ним из кода потомка нельзя. Для этого <code>protected</code>' },
+  ],
+  recall: [
+    { id: 't13-r1', name: 'Раннее и позднее', q: 'Что вызовется в каждой строке и почему по-разному? Early — обычный метод, скрытый через new, Late — virtual с override', code: 'Monster m = new Goblin();\nm.Early();\nm.Late();', points: ['Early возьмётся из Monster, компилятор смотрит на тип переменной', 'это раннее связывание', 'Late возьмётся из Goblin, тип объекта смотрят во время работы', 'это позднее связывание'] },
+    { id: 't13-r2', name: 'Ромб', q: 'Нарисуй в голове ромб A, B, C, D. В чём проблема и почему в C# её у классов нет?', points: ['D получил бы метод и от B, и от C, непонятно какой', 'в C# у класса только один базовый класс', 'несколько ролей дают через интерфейсы'] },
+    { id: 't13-r3', name: 'Гоблин в Monster', q: 'Почему вторая строка не соберётся, хотя внутри лежит гоблин? Как всё-таки вызвать Steal?', code: 'Monster m = new Goblin();\nm.Steal();', points: ['компилятор видит тип переменной, а у Monster нет Steal', 'проверить и привести: if (m is Goblin g) g.Steal()', 'обычное приведение (Goblin)m бросит InvalidCastException, если там не гоблин'] },
+    { id: 't13-r4', name: 'Является или есть', q: 'Герой и меч, гоблин и монстр. Где наследование уместно, а где нет?', points: ['гоблин — это монстр, наследование подходит', 'герой не является мечом, меч у него есть', 'меч должен быть полем героя'] },
+  ],
+  quiz: [
+    { id: 't13-q1', q: 'Сколько базовых классов может быть у класса в C#?', options: ['Один', 'Два', 'Сколько угодно', 'Ни одного'], a: 0, why: 'Базовый класс один, интерфейсов сколько угодно' },
+    { id: 't13-q2', q: 'Что напечатает программа?', code: 'A x = new B();\nx.Say();\nclass A { public void Say() { Console.WriteLine("A"); } }\nclass B : A { public new void Say() { Console.WriteLine("B"); } }', options: ['A', 'B', 'A\nB', COMPILE], a: 0, why: 'Метод не виртуальный, решает тип переменной: раннее связывание', run: true },
+    { id: 't13-q3', q: 'Что напечатает программа?', code: 'A x = new B();\nx.Say();\nclass A { public virtual void Say() { Console.WriteLine("A"); } }\nclass B : A { public override void Say() { Console.WriteLine("B"); } }', options: ['A', 'B', 'A\nB', COMPILE], a: 1, why: 'virtual и override дают позднее связывание, решает тип объекта', run: true },
+    { id: 't13-q4', q: 'Что вернёт m as Goblin, если m — слизь?', options: ['Исключение', 'null', 'false', 'Пустой Goblin'], a: 1, why: 'as не падает. Падает приведение в скобках' },
+    { id: 't13-q5', q: 'Когда выбирается метод при позднем связывании?', options: ['При компиляции', 'Во время выполнения', 'При установке программы', 'При объявлении класса'], a: 1, why: 'Нужно знать настоящий тип объекта, а он известен только при работе' },
+    { id: 't13-q6', q: 'Что будет?', code: 'B x = new A();\nConsole.WriteLine("ок");\nclass A { }\nclass B : A { }', options: ['ок', COMPILE, 'null', 'InvalidCastException'], a: 1, why: 'Не всякий A является B. Наоборот можно: A x = new B()', run: true },
+    { id: 't13-q7', q: 'Почему в C# нет ромбовидной проблемы у классов?', options: ['Компилятор выбирает первый метод', 'Запрещено наследоваться от двух классов', 'Методы не наследуются', 'Она решается через static'], a: 1, why: 'Ромб возможен только с интерфейсами' },
+  ],
+  flow: '1 a 2 r4 3 r3 b 4 r1 5 r2 c',
+  sheet: [
+    { t: '<b>Наследование</b>: потомок получает члены родителя. Уместно, если «X — это Y»', code: 'class Goblin : Monster { }' },
+    { t: 'Вверх само, вниз с проверкой', code: 'Monster m = new Goblin();\nif (m is Goblin g) g.Steal();' },
+    { t: '<b>Раннее связывание</b>: по типу переменной, при компиляции. Обычные методы и new' },
+    { t: '<b>Позднее связывание</b>: по типу объекта, во время работы. virtual и override' },
+    { t: '<b>Ромб</b>: D от B и C, у которых общий предок A. В C# у класса один родитель, поэтому невозможно' },
+  ],
+};

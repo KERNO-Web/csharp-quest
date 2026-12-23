@@ -1,68 +1,18 @@
-import type { Topic, World } from './types';
-import { t01 } from './t01';
+import type { Question, Recall, Stage, Task, Topic } from './types';
 
-const stub = (id: string, n: number, title: string, sub: string): Topic => ({ id, n, title, sub, levels: [] });
+// Порядок в массиве = порядок изучения (номер темы в программе вуза может отличаться).
+const mods = import.meta.glob<Record<string, unknown>>('./t[0-9][0-9].ts', { eager: true });
+const ORDER = ['t01', 't02', 't06', 't07', 't08', 't04', 't05', 't03', 't09', 't10', 't11', 't12', 't13', 't14', 't15', 't16', 't17', 't18', 't19', 't20', 't21'];
+export const TOPICS: Topic[] = ORDER.flatMap(id => { const m = mods[`./${id}.ts`]; return m ? [m[id] as Topic] : []; });
+export const topicById = (id: string) => TOPICS.find(t => t.id === id);
 
-export const WORLDS: World[] = [
-  {
-    id: 'w1', n: 1, title: 'Пробуждение', color: 'var(--yellow)',
-    sub: 'Игра запускается, у героя появляются имя и характеристики',
-    topics: [
-      t01,
-      stub('t02', 2, 'Типы данных', 'Встроенные типы. Значимые и ссылочные'),
-      stub('t06', 6, 'Переменные глубже', 'Преобразование типов, boxing и unboxing, const, readonly'),
-    ],
-  },
-  {
-    id: 'w2', n: 2, title: 'Развилки', color: 'var(--green)',
-    sub: 'Герой принимает решения и ходит по карте',
-    topics: [
-      stub('t07', 7, 'Ветвления и циклы', 'if, switch, for, while, foreach'),
-      stub('t08', 8, 'Безусловные переходы', 'break, continue, goto, return'),
-    ],
-  },
-  {
-    id: 'w3', n: 3, title: 'Слова и сундуки', color: 'var(--peach)',
-    sub: 'Диалоги, инвентарь, виды предметов',
-    topics: [
-      stub('t04', 4, 'Символы и строки', 'Форматирование, методы String, замена строк на enum'),
-      stub('t05', 5, 'Массивы и коллекции', 'Array, List, Dictionary'),
-      stub('t03', 3, 'Статичность и enum', 'Статичные классы, функции, переменные. Перечисления'),
-    ],
-  },
-  {
-    id: 'w4', n: 4, title: 'Чертежи', color: 'var(--blue)',
-    sub: 'Герой становится объектом, монстры собираются по чертежу',
-    topics: [
-      stub('t09', 9, 'Класс и объект', 'Абстракция. Данные-члены и функции-члены'),
-      stub('t10', 10, 'Методы и параметры', 'По значению, ref, in, out'),
-      stub('t11', 11, 'Конструкторы', 'Наследование конструкторов, this, base'),
-      stub('t12', 12, 'Инкапсуляция', 'Свойства. private, public, protected'),
-    ],
-  },
-  {
-    id: 'w5', n: 5, title: 'Семья классов', color: 'var(--pink)',
-    sub: 'Виды врагов, оружие и бой',
-    topics: [
-      stub('t13', 13, 'Наследование', 'Ромбовидное наследование. Раннее и позднее связывание'),
-      stub('t14', 14, 'Виртуальные методы', 'virtual и override'),
-      stub('t15', 15, 'Полиморфизм', 'Абстрактные и виртуальные члены'),
-      stub('t16', 16, 'Отношения классов', 'Наследование, реализация, композиция, агрегация'),
-      stub('t17', 17, 'Структуры', 'struct и чем отличается от class'),
-      stub('t18', 18, 'Абстрактные и бесплодные классы', 'abstract, sealed. Класс object'),
-    ],
-  },
-  {
-    id: 'w6', n: 6, title: 'Контракты и аварии', color: 'var(--orange)',
-    sub: 'Способности героя, и игра не падает от ошибок',
-    topics: [
-      stub('t19', 19, 'Интерфейсы', 'Абстрактный тип данных. Стандартные интерфейсы .NET'),
-      stub('t20', 20, 'Множественная реализация', 'Явная реализация интерфейсов'),
-      stub('t21', 21, 'Исключения', 'try, catch, finally. Стандартные исключения .NET'),
-    ],
-  },
-];
+const st = import.meta.glob<{ STAGES: Stage[] }>('./game.ts', { eager: true });
+export const STAGES: Stage[] = st['./game.ts']?.STAGES ?? [];
 
-export const ALL_LEVELS = WORLDS.flatMap(w => w.topics.flatMap(t => t.levels.map(l => ({ ...l, topic: t, world: w }))));
-export const findLevel = (id: string) => ALL_LEVELS.find(l => l.id === id);
-export const ALL_TERMS = ALL_LEVELS.flatMap(l => l.steps.filter(s => s.k === 'term').map(s => ({ ...(s as any), levelId: l.id, topic: l.topic })));
+export type CourseQuestion = Question & { topic: Topic };
+export const QUESTIONS: CourseQuestion[] = TOPICS.flatMap(t => t.quiz.map(q => ({ ...q, topic: t })));
+export const TIER: Record<number, string> = { 1: 'Главное', 2: 'Среднее', 3: 'Быстро' };
+export type CourseRecall = Recall & { topic: Topic };
+export const RECALLS: CourseRecall[] = TOPICS.flatMap(t => t.recall.map(r => ({ ...r, topic: t })));
+export type CourseTask = Task & { topic: Topic };
+export const TASKS: CourseTask[] = TOPICS.flatMap(t => t.tasks.map(x => ({ ...x, topic: t })));
